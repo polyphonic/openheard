@@ -1,8 +1,10 @@
 import { createDb } from "@openheard/db";
 import * as schema from "@openheard/db/schema/auth";
 import { DEFAULT_STATUSES, membership, status, workspace } from "@openheard/db/schema/feedback";
+import { deliverProductMail } from "@openheard/env/product-mail";
 import { env } from "@openheard/env/server";
 import { betterAuth } from "better-auth";
+import { APIError } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { magicLink } from "better-auth/plugins";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
@@ -11,28 +13,6 @@ import { eq } from "drizzle-orm";
 import { accessConfigFrom, cloudflareAccess } from "./cloudflare-access";
 import { createKvSecondaryStorage, type KV } from "./kv-secondary-storage";
 
-// Self-hosters send from their own Email Sending domain via EMAIL_FROM / EMAIL_FROM_NAME.
-function authFrom() {
-  const vars = env as unknown as { EMAIL_FROM?: string; EMAIL_FROM_NAME?: string };
-  return vars.EMAIL_FROM
-    ? { email: vars.EMAIL_FROM, name: vars.EMAIL_FROM_NAME || "openheard" }
-    : { email: "hello@openheard.com", name: "openheard" };
-}
-
-async function authSendEmail(to: string, subject: string, html: string, text: string) {
-  try {
-    if ((env as any).EMAIL) {
-      const replyTo = (env as unknown as { EMAIL_REPLY_TO?: string }).EMAIL_REPLY_TO;
-      const result = await (env as any).EMAIL.send({ to, from: authFrom(), subject, html, text, ...(replyTo ? { replyTo } : {}) });
-      console.log(`[auth] email sent: ${subject} → ${to}`, result?.messageId ?? "");
-    } else {
-      console.log(`[auth] ${subject} → ${to}\n  ${text.replace(/\n/g, "\n  ")}`);
-    }
-  } catch (err: any) {
-    console.error("[auth] email send failed:", err.message ?? err);
-  }
-}
-
 // The demo workspace signs everyone into one shared account. Its cookies get
 // their own name and stay host-only, so entering the demo cannot overwrite a
 // real login that spans the root domain.
@@ -40,11 +20,6 @@ export const DEMO_COOKIE_PREFIX = "openheard-demo";
 
 export function createAuth(opts?: { demo?: boolean }) {
   const db = createDb();
-  // Browsers refuse Domain=localhost cookies, so cross-subdomain sessions only
-  // apply on a real root domain. Locally you sign in per subdomain.
-  const raw = (env as unknown as { ROOT_DOMAIN?: string }).ROOT_DOMAIN;
-  const rootDomain = raw && raw !== "localhost" ? raw : undefined;
-
   const googleId = (env as unknown as { GOOGLE_CLIENT_ID?: string }).GOOGLE_CLIENT_ID;
   const googleSecret = (env as unknown as { GOOGLE_CLIENT_SECRET?: string }).GOOGLE_CLIENT_SECRET;
 
@@ -71,7 +46,7 @@ export function createAuth(opts?: { demo?: boolean }) {
       },
     },
     advanced: {
-      ...(opts?.demo ? { cookiePrefix: DEMO_COOKIE_PREFIX } : rootDomain ? { crossSubDomainCookies: { enabled: true, domain: "." + rootDomain } } : {}),
+      ...(opts?.demo ? { cookiePrefix: DEMO_COOKIE_PREFIX } : {}),
       ipAddress: {
         ipAddressHeaders: ["cf-connecting-ip", "x-forwarded-for"],
       },
@@ -82,35 +57,11 @@ export function createAuth(opts?: { demo?: boolean }) {
         maxAge: 300,
       },
     },
-    trustedOrigins: [env.BETTER_AUTH_URL, ...(raw ? [`https://*.${raw}`, `http://*.${raw}`, `http://*.${raw}:*`] : [])],
+    trustedOrigins: [env.BETTER_AUTH_URL],
     ...(googleId && googleSecret
       ? { socialProviders: { google: { clientId: googleId, clientSecret: googleSecret } } }
       : {}),
-    // Password sign-ups get a verify link. Until it is clicked the address
-    // is unproven, so workspace emails (status, changelog) skip it.
-    emailVerification: {
-      sendOnSignUp: true,
-      autoSignInAfterVerification: true,
-      sendVerificationEmail: async ({ user, url }) => {
-        await authSendEmail(
-          user.email,
-          "Verify your email",
-          `<p>Click to verify your email address.</p><p><a href="${url}">${url}</a></p>`,
-          `Verify your email: ${url}`,
-        );
-      },
-    },
-    emailAndPassword: {
-      enabled: true,
-      sendResetPassword: async ({ user, url }) => {
-        await authSendEmail(
-          user.email,
-          "Reset your password",
-          `<p>Click to reset your password. Expires in 1 hour.</p><p><a href="${url}">${url}</a></p>`,
-          `Reset your password: ${url}`,
-        );
-      },
-    },
+    emailAndPassword: { enabled: false },
     user: {
       additionalFields: {
         role: { type: "string", input: false, defaultValue: "member" },
@@ -119,26 +70,17 @@ export function createAuth(opts?: { demo?: boolean }) {
     databaseHooks: {
       user: {
         create: {
-          // Self-host: first account becomes admin. Cloud: always member.
-          before: async (u) => {
-            if (rootDomain) return { data: { ...u, role: "member" } };
-            const existing = await db.select({ id: schema.user.id }).from(schema.user).limit(1);
-            return { data: { ...u, role: existing.length === 0 ? "admin" : "member" } };
-          },
+          // Bootstrap a verified owner separately. Account order grants no privileges.
+          before: async (u) => ({ data: { ...u, role: "member" } }),
           after: async (u) => {
             const [ws] = await db.select({ id: workspace.id }).from(workspace).where(eq(workspace.id, "default")).limit(1);
             if (!ws) {
               await db.insert(workspace).values({ id: "default" }).onConflictDoNothing();
               await db.insert(status).values(DEFAULT_STATUSES.map((d, i) => ({ workspaceId: "default", ...d, position: i }))).onConflictDoNothing();
             }
-            const role = rootDomain
-              ? "member" as const
-              : (await db.select({ userId: membership.userId }).from(membership).where(eq(membership.workspaceId, "default")).limit(1)).length === 0
-                ? "admin" as const
-                : "member" as const;
             await db
               .insert(membership)
-              .values({ workspaceId: "default", userId: u.id, role })
+              .values({ workspaceId: "default", userId: u.id, role: "member" })
               .onConflictDoNothing();
           },
         },
@@ -149,24 +91,19 @@ export function createAuth(opts?: { demo?: boolean }) {
     plugins: [
       cloudflareAccess(access),
       magicLink({
-        sendMagicLink: async ({ email, url }, ctx?) => {
-          let link = url;
-          // Better Auth builds the link from baseURL (the apex). Rewrite the
-          // origin to the workspace subdomain that actually made the request so
-          // the verify redirect lands on the correct host.
-          if (ctx?.request?.url) {
-            const reqOrigin = new URL(ctx.request.url).origin;
-            const baseOrigin = new URL(ctx.context.baseURL).origin;
-            if (reqOrigin !== baseOrigin) {
-              link = url.replace(baseOrigin, reqOrigin);
-            }
+        expiresIn: 300,
+        storeToken: "hashed",
+        sendMagicLink: async ({ email, url }) => {
+          const link = new URL(url);
+          if (link.origin !== env.BETTER_AUTH_URL || link.username || link.password) {
+            throw new APIError("BAD_REQUEST");
           }
-          await authSendEmail(
-            email,
-            "Your sign-in link",
-            `<p>Click to sign in. Expires in 5 minutes.</p><p><a href="${link}">${link}</a></p>`,
-            `Sign in: ${link}`,
-          );
+          const result = await deliverProductMail(env, {
+            to: email, subject: "Sign in to Chain Support",
+            html: `<p><a href="${link.href.replaceAll("&", "&amp;")}">Sign in to Chain Support</a></p><p>This link expires in 5 minutes. If you didn't request it, ignore this email.</p>`,
+            text: `Sign in to Chain Support: ${link.href}\n\nThis link expires in 5 minutes. If you didn't request it, ignore this email.`,
+          });
+          if (!result.ok) throw new APIError("SERVICE_UNAVAILABLE", { message: "Email sign-in is unavailable. Try again later." });
         },
       }),
       // Must stay last: it forwards cookies the plugins above set.

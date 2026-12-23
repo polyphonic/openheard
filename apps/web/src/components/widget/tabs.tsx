@@ -29,7 +29,7 @@ export function RoadmapTab() {
         const items = (posts ?? []).filter((p) => p.status === meta.key);
         return (
           <section key={meta.key} className="flex flex-col">
-            <header className="flex h-10 items-center gap-2 px-5 pt-2 text-xs" style={{ color: meta.color }}>
+            <header className="flex h-10 items-center gap-2 px-5 pt-2 text-xs text-foreground">
               <span className="size-1.5 rounded-full" style={{ background: meta.color }} />
               {meta.label}
               <span className="ml-auto text-faint">{items.length}</span>

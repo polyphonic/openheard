@@ -1,10 +1,11 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useLoaderData, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { cn } from "@openheard/ui/lib/utils";
 import type { TocItem } from "@/lib/help";
 
 import { AskOnBoard, HelpIcon, HelpLabel } from "./bits";
+import { isChainPortal, SupportLink } from "./portal-links";
 
 export type NavCollection = { slug: string; title: string; icon: string | null; articles: { slug: string; title: string }[] };
 
@@ -174,12 +175,14 @@ export function Toc({ items }: { items: TocItem[] }) {
 }
 
 export function StillStuck() {
+  const { workspace } = useLoaderData({ from: "__root__" });
+  const chain = isChainPortal(workspace);
   return (
     <div className="flex flex-col gap-2 rounded-xl border bg-card p-4">
       <p className="text-[14px] font-semibold">Still stuck?</p>
-      <p className="text-[13px] leading-[1.55] text-muted-foreground">Post it on the board. The team answers there.</p>
+      <p className="text-[13px] leading-[1.55] text-muted-foreground">{chain ? "Email us for help with your question." : "Post your question on the feedback board."}</p>
       <div className="pt-2">
-        <AskOnBoard full />
+        {chain ? <SupportLink className="break-all text-xs" /> : <AskOnBoard full />}
       </div>
     </div>
   );

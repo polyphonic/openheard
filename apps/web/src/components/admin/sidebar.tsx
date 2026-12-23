@@ -155,7 +155,7 @@ export function AdminSidebar({ onNewPost, onCollapse }: { onNewPost?: () => void
       </div>
 
       <AccountMenu>
-        <Item to="/" icon={ArrowSquareOutIcon} label="Public board" />
+        <Item to="/feedback" icon={ArrowSquareOutIcon} label="Public board" />
         <Item to="/dashboard/settings/general" icon={GearSixIcon} label="Settings" />
       </AccountMenu>
     </aside>
@@ -339,7 +339,7 @@ export function AdminRail({ onExpand, onNewPost }: { onExpand?: () => void; onNe
         </Tip>
       ) : null}
       <Tip label="Public board">
-        <Link to="/" preload="viewport" className={cls(false)}>
+        <Link to="/feedback" preload="viewport" className={cls(false)}>
           <ArrowSquareOutIcon className="size-[17px]" />
         </Link>
       </Tip>

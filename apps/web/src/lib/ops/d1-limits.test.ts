@@ -11,7 +11,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@openheard/env/server", () => ({ env: { BETTER_AUTH_SECRET: "test-secret-not-a-real-one-32chars", ROOT_DOMAIN: "localhost" } }));
 vi.mock("@openheard/db", async () => ({ ...(await import("@openheard/db/schema/index")), createDb: () => db }));
-vi.mock("@/lib/email", () => ({ sendInviteEmail: vi.fn(async () => undefined), sendEmail: vi.fn(async () => ({ ok: true })) }));
+vi.mock("@/lib/email", () => ({ sendInviteEmail: vi.fn(async () => ({ ok: true })), sendEmail: vi.fn(async () => ({ ok: true })) }));
 const background = vi.hoisted(() => vi.fn(async (_name: string, _fn: () => Promise<void>) => undefined));
 vi.mock("@/lib/notify", async (orig) => ({ ...(await orig<object>()), inBackground: background }));
 

@@ -23,7 +23,7 @@ export function Panel({ title, children, className, actions, aside, onSearch }: 
               className="relative hidden md:block"
               onSubmit={(e) => {
                 e.preventDefault();
-                if (!onSearch) navigate({ to: "/", search: q ? { q } : {} });
+                if (!onSearch) navigate({ to: "/feedback", search: q ? { q } : {} });
               }}
             >
               <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-2.5 size-[13px] -translate-y-1/2 text-faint" />

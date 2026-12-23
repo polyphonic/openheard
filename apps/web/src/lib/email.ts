@@ -1,11 +1,5 @@
-const DEFAULT_FROM = { email: "hello@openheard.com", name: "openheard" };
+import { deliverProductMail } from "@openheard/env/product-mail";
 
-// Self-hosters send from their own Email Sending domain via EMAIL_FROM / EMAIL_FROM_NAME.
-function sender(vars: { EMAIL_FROM?: string; EMAIL_FROM_NAME?: string }) {
-  return vars.EMAIL_FROM
-    ? { email: vars.EMAIL_FROM, name: vars.EMAIL_FROM_NAME || DEFAULT_FROM.name }
-    : DEFAULT_FROM;
-}
 export function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 }
@@ -41,21 +35,13 @@ export function emailButton(href: string, label: string) {
 
 export type SendResult = { ok: boolean; code?: string };
 
-// Never throws: a failed send is logged and reported, the caller carries on.
+// No local mailbox, raw message logging or fallback transport.
 export async function sendEmail(to: string, subject: string, html: string, text: string, opts?: { headers?: Record<string, string> }): Promise<SendResult> {
   try {
     const { env } = await import("@openheard/env/server");
-    if (!(env as any).EMAIL) {
-      console.log(`[email] No EMAIL binding — logging instead\n  To: ${to}\n  Subject: ${subject}\n  ${text.replace(/\n/g, "\n  ")}`);
-      return { ok: true };
-    }
-    const replyTo = (env as unknown as { EMAIL_REPLY_TO?: string }).EMAIL_REPLY_TO;
-    const result = await (env as any).EMAIL.send({ to, from: sender(env as any), subject, html, text, ...(replyTo ? { replyTo } : {}), ...(opts?.headers ? { headers: opts.headers } : {}) });
-    console.log(`[email] sent: ${subject}`, result?.messageId ?? "");
-    return { ok: true };
-  } catch (err: any) {
-    console.error("[email] send failed:", err.code ?? "", err.message ?? err);
-    return { ok: false, code: typeof err?.code === "string" ? err.code : undefined };
+    return await deliverProductMail(env, { to, subject, html, text, headers: opts?.headers });
+  } catch {
+    return { ok: false, code: "E_MAIL_UNCONFIRMED" };
   }
 }
 
@@ -88,7 +74,7 @@ export async function sendPasswordResetEmail(to: string, url: string) {
 }
 
 export async function sendInviteEmail(to: string, inviterName: string, workspaceName: string, joinUrl: string) {
-  await sendEmail(
+  return sendEmail(
     to,
     `${inviterName} invited you to ${workspaceName}`,
     emailLayout(`

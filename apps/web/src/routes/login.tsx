@@ -5,7 +5,6 @@ import { WorkspaceLogo } from "@/components/logo";
 import { myWorkspaces } from "@/functions/admin";
 import { getUser } from "@/functions/get-user";
 import { getWorkspace } from "@/functions/workspace";
-import { getWorkspaceMemberCount } from "@/functions/invites";
 import { workspaceUrl } from "@/lib/workspace-url";
 
 type Search = { redirect?: string };
@@ -20,12 +19,11 @@ export const Route = createFileRoute("/login")({
     const [user, root] = await Promise.all([getUser(), getWorkspace()]);
     if (!user) return;
     if ((search as Search).redirect) throw redirect({ href: (search as Search).redirect! });
-    if (!root.marketing) throw redirect({ to: "/" });
+    if (!root.marketing) throw redirect({ to: "/feedback" });
     const own = (await myWorkspaces()).filter((w) => w.id !== "default");
     if (own.length > 0) throw redirect({ href: workspaceUrl(own[own.length - 1]!.id, root.rootDomain, "/dashboard") });
     throw redirect({ to: "/new" });
   },
-  loader: () => getWorkspaceMemberCount(),
   head: () => ({ meta: [{ title: "Sign in · feedback" }] }),
   component: LoginPage,
 });
@@ -34,11 +32,10 @@ function LoginPage() {
   const router = useRouter();
   const root = useLoaderData({ from: "__root__" });
   const search = Route.useSearch();
-  const memberCount = Route.useLoaderData();
 
   const wsName = root.workspace?.name ?? "openheard";
   const hasGoogle = root.googleSignIn;
-  const callbackURL = search.redirect ?? (root.marketing ? "/new" : "/");
+  const callbackURL = search.redirect ?? (root.marketing ? "/new" : "/feedback");
 
   async function afterAuth() {
     await router.invalidate();
@@ -47,7 +44,7 @@ function LoginPage() {
       return;
     }
     if (!root.marketing) {
-      router.navigate({ to: "/" });
+      router.navigate({ to: "/feedback" });
       return;
     }
     try {
@@ -83,7 +80,7 @@ function LoginPage() {
           hasGoogle={hasGoogle}
           callbackURL={callbackURL}
           onSuccess={afterAuth}
-          showFirstAccountHint={!root.rootDomain && memberCount === 0}
+          hasEmail={root.emailSignIn}
         />
       </div>
     </main>

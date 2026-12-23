@@ -1,0 +1,124 @@
+import assert from "node:assert/strict";
+import { generateKeyPairSync, sign } from "node:crypto";
+import { readFile, readdir } from "node:fs/promises";
+import { join } from "node:path";
+
+export async function smoke({ Miniflare, built, origin, repo, revision }) {
+  const { config: { manifest, ...config }, bundleDir, assetsDir } = built;
+  const env = config.env;
+  assert.deepEqual(env.CF_ACCESS_AUD, { type: "secret" });
+  assert.equal(env.CF_ACCESS_TEAM_DOMAIN.value, "polyphonic.cloudflareaccess.com");
+  const team = "access.invalid";
+  const audience = "local-support-preview";
+  const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const encode = data => Buffer.from(JSON.stringify(data)).toString("base64url");
+  const identity = aud => {
+    const header = encode({ alg: "RS256", kid: "fixture" });
+    const claims = encode({ iss: `https://${team}`, aud: [aud], sub: "fixture", email: "reader@example.com", exp: Math.floor(Date.now() / 1000) + 120 });
+    const input = `${header}.${claims}`;
+    return `${input}.${sign("RSA-SHA256", Buffer.from(input), privateKey).toString("base64url")}`;
+  };
+  const modules = Object.fromEntries(await Promise.all(Object.entries(manifest.modules).map(async ([path, module]) =>
+    [path, { ...module, contents: await readFile(join(bundleDir, path), "utf8") }],
+  )));
+  const app = new Miniflare({
+    host: "127.0.0.1",
+    cf: false,
+    enableDevRegistry: false,
+    workers: [{
+      config: {
+        ...config,
+        manifest: { mainModule: manifest.mainModule, modules, modulesRoot: bundleDir },
+        assets: { ...config.assets, directory: assetsDir, hasUserWorker: true },
+        env: {
+          ...env,
+          BETTER_AUTH_SECRET: { type: "text", value: "local-smoke-only-not-a-deployment-secret" },
+          CF_ACCESS_TEAM_DOMAIN: { type: "text", value: team },
+          CF_ACCESS_AUD: { type: "text", value: audience },
+        },
+      },
+      dev: { outboundService: { type: "fetcher", handler: request => {
+        assert.equal(request.url, `https://${team}/cdn-cgi/access/certs`);
+        assert.equal(request.method, "GET");
+        return Response.json({ keys: [{ ...publicKey.export({ format: "jwk" }), alg: "RS256", kid: "fixture" }] });
+      } } },
+    }],
+  });
+  try {
+    const db = await app.getD1Database("DB");
+    const migrations = join(repo, "packages/db/migrations");
+    for (const file of (await readdir(migrations)).filter((file) => file.endsWith(".sql")).sort()) {
+      const sql = await readFile(join(migrations, file), "utf8");
+      await db.batch(sql.split("--> statement-breakpoint").map((statement) => statement.trim()).filter(Boolean).map((statement) => db.prepare(statement)));
+    }
+    assert.equal(await db.prepare("SELECT 1 AS n").first("n"), 1);
+    const seed = await readFile(join(repo, "tools/chain-portal/preview.sql"), "utf8");
+    await db.exec(seed.split("\n").filter(line => !line.trimStart().startsWith("--")).join(" "));
+    assert.equal(await db.prepare("SELECT count(*) AS n FROM help_article WHERE status='draft'").first("n"), 2);
+    const kv = await app.getKVNamespace("CACHE");
+    await kv.put("offline-smoke", "ok");
+    assert.equal(await kv.get("offline-smoke"), "ok");
+    const r2 = await app.getR2Bucket("UPLOADS");
+    await r2.put("offline-smoke", "ok");
+    assert.equal(await (await r2.get("offline-smoke")).text(), "ok");
+    const bindings = await app.getBindings();
+    for (const name of ["UPLOAD_USER_LIMIT", "UPLOAD_IP_LIMIT"]) {
+      assert.equal((await bindings[name].limit({ key: "offline-smoke" })).success, true);
+    }
+    for (const name of Object.keys(bindings)) assert.ok(name in env, `Unexpected application binding: ${name}`);
+    assert.equal(bindings.SUPPORT_STAGE, "preview");
+    assert.equal(bindings.SUPPORT_MAIL_ENABLED, "false");
+    assert.equal(bindings.BETTER_AUTH_URL, origin);
+
+    const request = (host, path) => app.dispatchFetch(`${host}${path}`, { redirect: "manual" });
+    for (const path of ["/", "/favicon.svg"]) {
+      const denied = await request("https://alternate.example", path);
+      assert.equal(denied.status, 404);
+      assert.equal(await denied.text(), "Not found");
+    }
+    const asset = await request(origin, "/favicon.svg");
+    assert.equal(asset.status, 200);
+    assert.match(await asset.text(), /<svg\b/);
+    for (const path of ["/", "/contact", "/feedback", "/roadmap", "/changelog", "/widget?tab=feedback", "/widget?tab=roadmap"]) {
+      const response = await request(origin, path);
+      assert.equal(response.status, 200, path);
+      const html = await response.text();
+      assert.doesNotMatch(html, /report-a-problem|suggest-an-improvement/);
+      if (path === "/") assert.ok(html.includes(`https://github.com/polyphonic/openheard/tree/${revision}`));
+      if (path === "/contact") assert.ok(html.includes("https://dev.chainpasswords.com/feedback"));
+      if (path.startsWith("/widget?")) {
+        assert.equal(response.headers.get("content-security-policy"), "frame-ancestors 'self' https://dev.chainpasswords.com");
+        assert.equal(response.headers.has("x-frame-options"), false);
+      } else {
+        assert.equal(response.headers.get("x-frame-options"), "DENY");
+      }
+    }
+    assert.equal(await db.prepare("SELECT count(*) AS n FROM user").first("n"), 0);
+    const page = await request(origin, "/login");
+    const body = await page.text();
+    assert.equal(page.status, 200, body.slice(0, 300));
+    assert.match(page.headers.get("content-type") ?? "", /text\/html/);
+    assert.ok(page.headers.has("x-content-type-options"), "Expected SSR wrapper security headers");
+    const scriptPath = body.match(/"(\/assets\/[^"\s]+\.js)"/)?.[1];
+    assert.ok(scriptPath, "Expected Vite JS rendered in the SSR document");
+    const script = await request(origin, scriptPath);
+    assert.equal(script.status, 200);
+    assert.match(script.headers.get("content-type") ?? "", /javascript/);
+    await script.body.cancel();
+    const deniedScript = await request("https://alternate.example", scriptPath);
+    assert.equal(deniedScript.status, 404);
+    assert.equal(await deniedScript.text(), "Not found");
+    for (const aud of ["other-application", audience]) {
+      const widget = await app.dispatchFetch(`${origin}/widget?tab=feedback`, {
+        headers: { "cf-access-jwt-assertion": identity(aud) }, redirect: "manual",
+      });
+      assert.equal(widget.status, 200);
+      await widget.text();
+      const { results } = await db.prepare("SELECT user.role AS account, membership.role AS workspace FROM user LEFT JOIN membership ON user.id=membership.user_id").all();
+      assert.deepEqual(results, aud === audience ? [{ account: "member", workspace: "member" }] : []);
+    }
+    console.log("Local Worker: portal, hidden drafts, frame restrictions, signed fixture roles, asset and host checks, D1/KV/R2 and rate limits passed.");
+  } finally {
+    await app.dispose();
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "main_module": "worker.mjs",
+  "compatibility_date": "2026-12-23",
+  "compatibility_flags": ["nodejs_compat"],
+  "bindings": [
+    { "name": "PUBLIC_DB", "type": "d1", "database_id": "REPLACE_WITH_STAGE_OPENHEARD_DB_ID" },
+    { "name": "STAGING_DB", "type": "d1", "database_id": "REPLACE_WITH_SEPARATE_STAGE_STAGING_DB_ID" }
+  ]
+}

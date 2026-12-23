@@ -138,7 +138,7 @@ function PostPage() {
 
   const rail = (
     <>
-      <Button full arrow size="lg" onClick={() => router.navigate({ to: "/" })} className="brand-cta">
+      <Button full arrow size="lg" onClick={() => router.navigate({ to: "/feedback" })} className="brand-cta">
         Post idea
       </Button>
       <section>
@@ -208,7 +208,7 @@ function PostPage() {
     <SkeletonSwap ready={ready} skeleton={<PostSkeleton />}>
     <Shell rail={rail}>
       <div className="flex items-center justify-between">
-        <Link to="/" search={{ board: p.boardId }} className="inline-flex items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground">
+        <Link to="/feedback" search={{ board: p.boardId }} className="inline-flex items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground">
           <ArrowLeftIcon className="size-3.5 text-faint" /> {p.board.name}
         </Link>
         {admin ? (

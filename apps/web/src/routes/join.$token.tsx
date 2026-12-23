@@ -30,7 +30,7 @@ function JoinPage() {
       setDone(true);
       toast.success("You've joined the workspace!");
       setTimeout(() => {
-        router.navigate({ to: "/" });
+        router.navigate({ to: "/feedback" });
       }, 1500);
     } catch (e: any) {
       setError(e.message ?? "Failed to accept invite");
@@ -51,7 +51,7 @@ function JoinPage() {
           <div className="flex flex-col items-center gap-2 text-center">
             <h1 className="text-[22px] font-semibold tracking-[-0.02em]">Invite problem</h1>
             <p className="text-sm text-muted-foreground">{error}</p>
-            <Link to="/" className="mt-2 text-sm text-faint hover:text-foreground">
+            <Link to="/feedback" className="mt-2 text-sm text-faint hover:text-foreground">
               Go to the board
             </Link>
           </div>

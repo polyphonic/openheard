@@ -53,15 +53,15 @@ function ChangelogPage() {
           New entry
         </Button>
       ) : (
-        <Button full arrow size="lg" onClick={() => router.navigate({ to: "/" })} className="brand-cta">
+        <Button full arrow size="lg" onClick={() => router.navigate({ to: "/feedback" })} className="brand-cta">
           Post idea
         </Button>
       )}
       {entries.length > 0 ? (
       <section className="flex flex-col gap-2.5 px-2.5">
         <RailLabel>Get updates</RailLabel>
-        <p className="-mt-1 text-[13px] leading-[1.5] text-muted-foreground">One email when something ships. No digest, no marketing.</p>
-        <SubscribeBox />
+        {root.emailSignIn ? <p className="-mt-1 text-[13px] leading-[1.5] text-muted-foreground">Get release notes by email.</p> : null}
+        {root.emailSignIn ? <SubscribeBox /> : null}
         <a href="/changelog.rss" className="inline-flex items-center gap-1.5 text-xs text-faint hover:text-muted-foreground">
           <RssIcon className="size-3.5" /> RSS feed
         </a>

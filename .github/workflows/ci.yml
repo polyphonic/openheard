@@ -1,13 +1,23 @@
 name: ci
 on:
   push:
-    branches: [main]
+    branches: [preview, production]
   pull_request:
+    branches: [preview, production]
+
+permissions:
+  contents: read
+
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26.12.1
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.3.11
@@ -15,3 +25,8 @@ jobs:
       - name: build
         run: bun run --filter web build
       - run: bun run check-types
+      - name: Portal and widget tests
+        working-directory: apps/web
+        run: bun run test
+      - name: Restricted support gateway and preview guard tests
+        run: node --test tools/hermes-support/*.test.mjs tools/chain-deploy/*.test.mjs

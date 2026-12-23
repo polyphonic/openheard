@@ -46,7 +46,7 @@ export function AskOnBoard({ full }: { full?: boolean }) {
     <Button
       arrow
       full={full}
-      onClick={() => navigate({ to: "/" }).then(requestComposer)}
+      onClick={() => navigate({ to: "/feedback" }).then(requestComposer)}
     >
       Ask on the board
     </Button>

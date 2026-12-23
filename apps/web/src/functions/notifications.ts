@@ -9,7 +9,7 @@ import { sendEmail } from "@/lib/email";
 import { CONFIRM_TTL_MS, signEmailToken, verifyEmailToken } from "@/lib/email-token";
 import { applyUnsubscribe, confirmPending, emailSecret, optIn, optOut, workspaceName } from "@/lib/email-prefs";
 import { invalidate } from "@/lib/kv-cache";
-import { inBackground, normalizeEmail } from "@/lib/notify";
+import { normalizeEmail } from "@/lib/notify";
 import { confirmSubscriptionEmail } from "@/lib/notify-email";
 import { rateLimit } from "@/lib/rate-limit";
 import { isAdmin, requireAdmin, requireUser, sessionMiddleware } from "@/lib/session";
@@ -42,6 +42,11 @@ export const subscribeChangelog = createServerFn({ method: "POST" })
 // Starts the double opt-in: a pending row plus a confirm link by email.
 // Nothing happens for an address that is already confirmed.
 async function requestConfirmation(ws: { id: string; name: string }, email: string): Promise<boolean> {
+  const { env } = await import("@openheard/env/server");
+  const { mailReady } = await import("@openheard/env/product-mail");
+  if (!mailReady(env) || new URL(getRequest().url).origin !== env.BETTER_AUTH_URL) {
+    throw new Error("Email updates are unavailable.");
+  }
   const db = createDb();
   const [existing] = await db
     .select({ confirmedAt: changelogSubscriber.confirmedAt })
@@ -52,7 +57,8 @@ async function requestConfirmation(ws: { id: string; name: string }, email: stri
   const origin = new URL(getRequest().url).origin;
   const token = await signEmailToken({ k: "confirm", w: ws.id, e: email, x: Date.now() + CONFIRM_TTL_MS }, emailSecret());
   const mail = confirmSubscriptionEmail({ workspaceName: ws.name, confirmUrl: `${origin}/changelog/confirm?t=${token}` });
-  await inBackground("changelog-confirm", () => sendEmail(email, mail.subject, mail.html, mail.text));
+  const delivery = await sendEmail(email, mail.subject, mail.html, mail.text);
+  if (!delivery.ok) throw new Error("Could not confirm delivery. Check your inbox before trying again.");
   return true;
 }
 

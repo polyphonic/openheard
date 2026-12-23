@@ -1,7 +1,7 @@
 import { Button } from "@openheard/ui/components/button";
 import { cn } from "@openheard/ui/lib/utils";
 import { ArrowsOutSimpleIcon, XIcon } from "@phosphor-icons/react";
-import { createFileRoute, useLoaderData } from "@tanstack/react-router";
+import { createFileRoute, useHydrated, useLoaderData } from "@tanstack/react-router";
 import { AnimatePresence, motion, useAnimationControls, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -52,7 +52,9 @@ function Widget() {
   if (!tabs.includes(tab) && !(tab === "feedback" && view.kind !== "list")) setTab(tabs[0]);
   const [embedded, setEmbedded] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
-  const reduced = useReducedMotion();
+  // Match the static first frame before applying the browser's motion preference.
+  const prefersReduced = useReducedMotion();
+  const reduced = useHydrated() && prefersReduced;
   // Bumped each time the loader opens the panel, to replay the entrance.
   const [opened, setOpened] = useState(0);
   const entrance = useAnimationControls();
@@ -225,7 +227,7 @@ function Widget() {
         animate={entrance}
         className="relative flex h-dvh flex-col overflow-hidden bg-background text-foreground"
       >
-        <header className="flex h-14 shrink-0 items-center gap-2.5 pr-3 pl-4">
+        <header className="flex h-14 shrink-0 items-center gap-2 pr-2 pl-4">
           {ws.logoUrl ? (
             <img src={ws.logoUrl} alt="" className="size-[26px] rounded-lg border object-cover" />
           ) : (
@@ -234,12 +236,12 @@ function Widget() {
             </span>
           )}
           <span className="min-w-0 flex-1 truncate text-[15px] font-semibold tracking-[-0.01em]">{ws.name} feedback</span>
-          <a href="/" target="_blank" rel="noopener" title="Open the full board" aria-label="Open the full board" className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
+          <a href="/feedback" target="_blank" rel="noopener" title="Open the full board" aria-label="Open the full board" className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
             <ArrowsOutSimpleIcon className="size-4" />
           </a>
           {embedded ? (
-            <button type="button" onClick={() => toParent({ type: MSG.close })} aria-label="Close" className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
-              <XIcon className="size-4" />
+            <button type="button" onClick={() => toParent({ type: MSG.close })} aria-label="Close" className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
+              <XIcon className="size-5" />
             </button>
           ) : null}
         </header>
@@ -378,7 +380,7 @@ function SignInSheet({ state, wsName, onContinue, onCancel }: { state: "ask" | "
               ? "Sign in there and this panel picks it up on its own."
               : state === "retry"
                 ? "Signed in already, or the window was blocked? Continue and it takes a second."
-                : "Vote and post as yourself. Sign-in opens in a small window, so your password never touches this page."}
+                : "Sign in to vote or post. Chain Support opens in a separate window."}
           </p>
         </div>
         <div className="flex items-center gap-2">

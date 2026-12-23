@@ -45,9 +45,18 @@ async function fetchWorkspaceData(wsId: string): Promise<WorkspaceCache> {
 
 // Everything the shell needs on every page: workspace, boards with counts,
 // tags, status counts, and who is looking.
-async function googleSignIn() {
+async function signInOptions() {
   const { env } = await import("@openheard/env/server");
-  return !!(env as unknown as { GOOGLE_CLIENT_ID?: string }).GOOGLE_CLIENT_ID;
+  const { mailReady } = await import("@openheard/env/product-mail");
+  const google = env as unknown as { GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string };
+  const settings = env as unknown as { SUPPORT_STAGE?: string; SUPPORT_INBOX_ENABLED?: string };
+  const production = settings.SUPPORT_STAGE === "production" && env.BETTER_AUTH_URL === "https://support.chainpasswords.com";
+  return {
+    googleSignIn: !!(google.GOOGLE_CLIENT_ID && google.GOOGLE_CLIENT_SECRET),
+    emailSignIn: mailReady(env),
+    supportInbox: production && settings.SUPPORT_INBOX_ENABLED === "true",
+    reportUrl: production ? "https://chainpasswords.com/feedback" : "https://dev.chainpasswords.com/feedback",
+  };
 }
 
 // Share image for link previews; empty keeps the openheard one.
@@ -63,7 +72,7 @@ async function siteLinks() {
   return {
     terms: vars.LEGAL_TERMS_URL || "/terms",
     privacy: vars.LEGAL_PRIVACY_URL || "/privacy",
-    source: vars.SOURCE_URL || "https://github.com/Heilonng23/openheard",
+    source: vars.SOURCE_URL || "https://github.com/polyphonic/openheard",
   };
 }
 
@@ -102,7 +111,7 @@ export const getWorkspace = createServerFn({ method: "GET" })
         helpArticles: 0,
         user: context.user,
         ownWorkspaces,
-        googleSignIn: await googleSignIn(),
+        ...(await signInOptions()),
         ogImage: await ogImage(),
         links: await siteLinks(),
       };
@@ -115,7 +124,7 @@ export const getWorkspace = createServerFn({ method: "GET" })
       marketing: context.marketing,
       ...data,
       user: context.user,
-      googleSignIn: await googleSignIn(),
+      ...(await signInOptions()),
       ogImage: await ogImage(),
       links: await siteLinks(),
     };

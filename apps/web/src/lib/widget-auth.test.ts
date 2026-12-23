@@ -223,6 +223,18 @@ describe("who may frame the widget", () => {
     expect(bad.invalid).toHaveLength(6);
   });
 
+  it("keeps the two Chain embeds separate even before allowed sites are configured", async () => {
+    h.db = await freshDb();
+    await seed(h.db);
+    for (const [host, site] of [
+      ["support-preview.chainpasswords.com", "https://dev.chainpasswords.com"],
+      ["support.chainpasswords.com", "https://chainpasswords.com"],
+    ] as const) {
+      const widget = new Request(`https://${host}/widget?tab=feedback`, { headers: { host } });
+      expect(await frameAncestorsFor(widget)).toBe(`frame-ancestors 'self' ${site}`);
+    }
+  });
+
   it("follows the workspace the request is for", async () => {
     h.db = await freshDb();
     await seed(h.db);

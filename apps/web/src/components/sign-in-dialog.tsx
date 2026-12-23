@@ -18,7 +18,7 @@ export function SignInDialog() {
 
   const wsName = root.workspace?.name ?? "openheard";
   const hasGoogle = root.googleSignIn;
-  const callbackURL = typeof window !== "undefined" ? window.location.pathname : "/";
+  const callbackURL = typeof window !== "undefined" ? `${window.location.pathname}${window.location.search}${window.location.hash}` : "/";
 
   async function onSuccess() {
     closeSignIn();
@@ -32,6 +32,7 @@ export function SignInDialog() {
         <AuthForm
           wsName={wsName}
           hasGoogle={hasGoogle}
+          hasEmail={root.emailSignIn}
           callbackURL={callbackURL}
           onSuccess={onSuccess}
         />

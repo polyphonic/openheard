@@ -14,7 +14,7 @@ export function EmailLinkPage({ title, body, children }: { title: string; body: 
           <p className="text-sm text-muted-foreground">{body}</p>
         </div>
         {children}
-        <Link to="/" className="text-sm text-faint hover:text-foreground">
+        <Link to="/feedback" className="text-sm text-faint hover:text-foreground">
           Go to the board
         </Link>
       </div>

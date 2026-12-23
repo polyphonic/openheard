@@ -215,11 +215,14 @@ export async function createInvite(ctx: OpCtx, data: { email: string; role: "adm
   assertNotDemo(ctx.workspace);
   const email = data.email.trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new OpError(`'${data.email}' is not an email address`);
+  const [{ env }, { sendInviteEmail }, { mailReady }] = await Promise.all([
+    import("@openheard/env/server"), import("@/lib/email"), import("@openheard/env/product-mail"),
+  ]);
+  if (!mailReady(env)) throw new OpError("Email invitations are unavailable.");
   const token = crypto.randomUUID();
   const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
   await ctx.db.insert(invite).values({ workspaceId: ctx.workspace.id, email, role: data.role, token, expiresAt });
-  const [{ env }, { sendInviteEmail }] = await Promise.all([import("@openheard/env/server"), import("@/lib/email")]);
-  const baseUrl = env.BETTER_AUTH_URL || "http://localhost:3001";
-  await sendInviteEmail(email, ctx.actor?.name ?? ctx.workspace.name, ctx.workspace.name, `${baseUrl}/join/${token}`);
+  const result = await sendInviteEmail(email, ctx.actor?.name ?? ctx.workspace.name, ctx.workspace.name, `${env.BETTER_AUTH_URL}/join/${token}`);
+  if (!result.ok) throw new OpError("Invitation saved. Delivery is unconfirmed. Check before sending again.");
   return { invited: email, role: data.role, expiresAt };
 }

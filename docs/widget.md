@@ -139,6 +139,13 @@ page's scripts, and closing the tab forgets it.
 
 ## Allowed sites
 
+On the Chain support hosts, the server pins the parent origin instead of using
+the general workspace default. `support-preview.chainpasswords.com` accepts
+`https://dev.chainpasswords.com`, and `support.chainpasswords.com` accepts
+`https://chainpasswords.com`. The dashboard can still preview its own widget.
+Only `/widget` can be framed. A private report belongs on the main Chain site,
+not on this public feedback board.
+
 By default any site can embed the widget, so the snippet works the moment you
 paste it. To limit it, list your sites under **Settings → Widget → Install →
 Allowed sites**, one origin per line:

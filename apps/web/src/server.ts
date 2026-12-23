@@ -75,6 +75,7 @@ async function handle(request: Request, ctx: ExecutionContext): Promise<Response
   if (
     cache &&
     request.method === "GET" &&
+    !request.headers.has("cf-access-jwt-assertion") &&
     !hasSessionCookie(request) &&
     isPublicCacheable(url.pathname)
   ) {
