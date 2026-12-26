@@ -9,6 +9,7 @@ import { buildChangelogEmails, buildStatusEmails, deliver, inBackground, type Ou
 import { listStatuses, statusOfKind } from "@/lib/status-db";
 
 import { type OpCtx, OpError, listOf, refresh } from "./context";
+import { publisherId } from "./publisher";
 
 // Help center and changelog writes.
 
@@ -59,6 +60,7 @@ export async function saveHelpArticle(
   const slug = wanted || uniqueSlug(title, taken);
 
   const values = {
+    authorId: (await publisherId(db, ws)) ?? (existing ? existing.authorId : ctx.actor?.id ?? null),
     title,
     slug,
     excerpt: data.excerpt?.trim() || null,
@@ -74,7 +76,7 @@ export async function saveHelpArticle(
     await db.update(helpArticle).set(values).where(and(eq(helpArticle.id, id), eq(helpArticle.workspaceId, ws)));
   } else {
     const [{ n }] = await db.select({ n: sql<number>`coalesce(max(${helpArticle.position}), -1) + 1` }).from(helpArticle).where(eq(helpArticle.workspaceId, ws));
-    [{ id }] = await db.insert(helpArticle).values({ ...values, workspaceId: ws, authorId: ctx.actor?.id ?? null, position: Number(n) }).returning({ id: helpArticle.id });
+    [{ id }] = await db.insert(helpArticle).values({ ...values, workspaceId: ws, position: Number(n) }).returning({ id: helpArticle.id });
   }
   refresh(ctx);
   return { id: id!, slug, status: values.status };
@@ -152,7 +154,8 @@ export async function saveChangelog(ctx: OpCtx, data: { id?: number; title: stri
   const version = data.version?.trim() || null;
   let id = data.id;
   let wasPublished = false;
-  const values = { workspaceId: ws, title, body, version, authorId: ctx.actor?.id ?? null, publishedAt: data.publish ? new Date() : null };
+  const authorId = (await publisherId(db, ws)) ?? ctx.actor?.id ?? null;
+  const values = { workspaceId: ws, title, body, version, authorId, publishedAt: data.publish ? new Date() : null };
   // Entry and post ids are global. A scoped UPDATE that matches nothing is
   // silent, so prove ownership of everything this touches before writing.
   if (id) {

@@ -6,6 +6,7 @@ import { Link, useLoaderData, useNavigate, useRouter } from "@tanstack/react-rou
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { PublicPostNotice, postDetails } from "@/components/public-post-notice";
 import { searchHelp } from "@/functions/help";
 import { createPost, searchPosts } from "@/functions/posts";
 import { MAX_IMAGES, type AttachmentView } from "@/lib/attachments";
@@ -141,7 +142,7 @@ export function NewPostDialog({
       .then((result) => {
         onOptimisticPost?.(null);
         router.invalidate();
-        toast.success(result.pending ? "Submitted! An admin will review it shortly." : "Posted. You are the first vote.");
+        toast.success(result.pending ? "Post sent for review." : "Post published.");
         navigate({ to: "/p/$id", params: { id: String(result.id) } });
       })
       .catch((err) => {
@@ -163,16 +164,17 @@ export function NewPostDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent showClose={false} onPaste={images.onPaste} {...images.dropProps} className="max-w-[calc(100vw-2rem)] gap-0 overflow-hidden rounded-xl border-input bg-card p-0 shadow-[0_24px_64px_rgba(0,0,0,.6)] sm:max-w-[560px]">
+      <DialogContent showClose={false} onPaste={images.onPaste} {...images.dropProps} className="max-w-[calc(100vw-2rem)] max-h-[90dvh] gap-0 overflow-y-auto rounded-2xl border-input bg-card p-0 shadow-[0_24px_64px_rgba(0,0,0,.6)] sm:max-w-[560px]">
         <DropOverlay drafts={images} />
         <div className="flex items-center justify-between pt-3.5 pr-3.5 pl-4 sm:pl-5">
           <DialogTitle className="text-[13px] font-semibold text-muted-foreground">New post</DialogTitle>
-          <button type="button" onClick={() => onOpenChange(false)} className="inline-flex size-10 items-center justify-center rounded-md text-faint hover:bg-accent hover:text-foreground sm:size-[26px]">
+          <button type="button" aria-label="Close" onClick={() => onOpenChange(false)} className="inline-flex size-10 items-center justify-center rounded-md text-faint hover:bg-accent hover:text-foreground sm:size-[26px]">
             <XIcon className="size-[13px]" />
           </button>
         </div>
 
         <div className="flex flex-col gap-1.5 px-4 pt-2.5 pb-4 sm:px-5">
+          <PublicPostNotice composing official={import.meta.env.MODE === "chain-production" && root.user?.role === "admin"} />
           <input
             autoFocus
             value={title}
@@ -185,7 +187,7 @@ export function NewPostDialog({
               onKey(e);
             }}
             maxLength={140}
-            placeholder="What would make this better?"
+            placeholder="Post title"
             aria-label="Post title"
             className="w-full bg-transparent text-xl font-semibold tracking-[-0.02em] text-foreground outline-none placeholder:text-faint"
           />
@@ -195,7 +197,7 @@ export function NewPostDialog({
             onChange={(e) => setBody(e.target.value)}
             onKeyDown={onKey}
             rows={3}
-            placeholder="What are you trying to do? Any workaround you use today?"
+            placeholder={postDetails(board?.id)}
             aria-label="Post details"
             className="w-full resize-none bg-transparent text-[14px] leading-[1.55] text-muted-foreground outline-none placeholder:text-faint"
           />
@@ -270,7 +272,7 @@ export function NewPostDialog({
           <DraftError drafts={images} />
         </div>
 
-        <div className="flex items-center justify-between border-t bg-background px-4 py-3 pr-3 sm:px-5">
+        <div className="flex items-center flex-wrap justify-between gap-2 border-t bg-background px-4 py-3 pr-3 sm:px-5">
           <div className="flex items-center gap-3">
             <DropdownMenu>
               <DropdownMenuTrigger className="inline-flex h-7 items-center gap-1.5 rounded-md border border-input bg-secondary pr-2 pl-2.5 text-[13px] text-foreground outline-none hover:bg-accent focus-visible:ring-1 focus-visible:ring-ring">
@@ -291,7 +293,7 @@ export function NewPostDialog({
             </span>
           </div>
           <LoadingButton className="brand-cta" onAction={submit} pendingLabel="Posting" onError={(err) => toast.error(err instanceof Error ? err.message : "Could not post")}>
-            Post idea
+            {root.workspace.requireApproval && root.user?.role !== "admin" ? "Send for review" : "Publish post"}
           </LoadingButton>
         </div>
       </DialogContent>

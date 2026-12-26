@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { Row, SectionHead, Toggle } from "@/components/admin/panel";
 import { saveWorkspace } from "@/functions/settings";
+import { chainBuild } from "@/lib/chain-brand";
 import { PageHead } from "@/routes/dashboard/settings";
 
 export const Route = createFileRoute("/dashboard/settings/public-board")({
@@ -46,12 +47,16 @@ function PublicBoard() {
           </DropdownMenuContent>
         </DropdownMenu>
       </Row>
-      <div className="pt-7">
-        <SectionHead title="Footer" />
-      </div>
-      <Row label="Powered by openheard" help="Small credit in the footer.">
-        <Toggle on={poweredBy} onChange={setPoweredBy} label="Powered by" />
-      </Row>
+      {!chainBuild ? (
+        <>
+          <div className="pt-7">
+            <SectionHead title="Footer" />
+          </div>
+          <Row label="Powered by openheard" help="Small credit in the footer.">
+            <Toggle on={poweredBy} onChange={setPoweredBy} label="Powered by" />
+          </Row>
+        </>
+      ) : null}
       <div className="flex items-center justify-end gap-3 border-t pt-4">
         <span className="text-xs text-faint">{dirty ? "Unsaved changes" : "Saved"}</span>
         <LoadingButton onAction={save} disabled={!dirty} successLabel="Saved" onError={(err) => toast.error(err instanceof Error ? err.message : "Could not save")}>

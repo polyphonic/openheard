@@ -77,7 +77,7 @@ function Statuses() {
           onCancel={() => setAdding(false)}
         />
       ) : null}
-      <p className="pt-4 text-xs text-faint">Each status has a kind that tells openheard what it means. New posts land in the first "open" kind, merges go to "closed", shipping from the changelog uses "done".</p>
+      <p className="pt-4 text-xs text-faint">The status kind controls where posts go. New posts start in the first "open" status, merged posts move to "closed", and shipped posts move to "done".</p>
     </>
   );
 }

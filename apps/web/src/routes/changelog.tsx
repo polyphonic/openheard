@@ -13,6 +13,7 @@ import { ChangelogSkeleton, ErrorState } from "@/components/states";
 import { deleteChangelog, listChangelog, saveChangelog } from "@/functions/changelog";
 import { subscribeChangelog } from "@/functions/notifications";
 import { searchPosts } from "@/functions/posts";
+import { chainBuild } from "@/lib/chain-brand";
 import { cn } from "@openheard/ui/lib/utils";
 
 export const Route = createFileRoute("/changelog")({
@@ -54,7 +55,7 @@ function ChangelogPage() {
         </Button>
       ) : (
         <Button full arrow size="lg" onClick={() => router.navigate({ to: "/feedback" })} className="brand-cta">
-          Post idea
+          View feedback
         </Button>
       )}
       {entries.length > 0 ? (
@@ -89,7 +90,8 @@ function ChangelogPage() {
         <div className="flex flex-col">
           {entries.map((e) => (
             <article key={e.id} className="flex flex-col gap-4 border-b py-7 first:pt-2 md:flex-row md:gap-8">
-              <div className="flex shrink-0 items-center gap-2.5 md:w-24 md:flex-col md:items-start md:pt-1">
+              <div className="flex shrink-0 flex-wrap items-center gap-2.5 md:w-24 md:flex-col md:items-start md:pt-1">
+                {chainBuild && e.author ? <span className="text-xs font-medium text-muted-foreground">{e.author.name}</span> : null}
                 <span className="text-[12px] text-faint tabular-nums">{shortDate(e.publishedAt ?? e.createdAt)}</span>
                 {e.version ? <span className="inline-flex h-5 items-center rounded-md border border-input bg-secondary px-1.5 text-[12px] text-foreground tabular-nums">{e.version}</span> : null}
                 {!e.publishedAt ? <span className="inline-flex h-5 items-center rounded-md border border-dashed border-input px-1.5 text-[11px] text-faint">Draft</span> : null}

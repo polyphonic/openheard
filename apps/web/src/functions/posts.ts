@@ -12,6 +12,7 @@ import { MAX_IMAGES, toAttachmentView } from "@/lib/attachments";
 import { notifyIntegrations } from "@/lib/integration-db";
 import { invalidate } from "@/lib/kv-cache";
 import { addComment as addCommentOp, mergePosts as mergePostsOp, setPinned, setPostEta, setPostStatus, setPostTags, setVote, similarPosts } from "@/lib/ops/posts";
+import { postAuthorId } from "@/lib/ops/publisher";
 import { adminOps } from "@/lib/ops/session";
 import { requireUser, sessionMiddleware, widgetSessionMiddleware } from "@/lib/session";
 
@@ -225,15 +226,17 @@ export const createPost = createServerFn({ method: "POST" })
       const reviewStatus = await statusOfKind(db, context.workspace.id, "review");
       if (reviewStatus) initialStatus = reviewStatus.key;
     }
+    // Keep the real voter's ID and attachment ownership independent of the byline.
+    const authorId = await postAuthorId(db, context.workspace.id, u);
     const owner = { workspaceId: context.workspace.id, uploaderId: u.id };
     const images = await reserveAttachments(db, data.attachments, owner);
     // One batch, so nothing is published unless all of it is. The statements
     // after the insert find the new post as this author's newest.
-    const newest = sql<number>`(select max(${post.id}) from ${post} where ${post.authorId} = ${u.id})`;
+    const newest = sql<number>`(select max(${post.id}) from ${post} where ${post.authorId} = ${authorId} and ${post.workspaceId} = ${context.workspace.id})`;
     const steps = [
       db
         .insert(post)
-        .values({ workspaceId: context.workspace.id, boardId: data.boardId, authorId: u.id, title: data.title, body: data.body, voteCount: 1, status: initialStatus })
+        .values({ workspaceId: context.workspace.id, boardId: data.boardId, authorId, title: data.title, body: data.body, voteCount: 1, status: initialStatus })
         .returning({ id: post.id }),
       claimQuery(db, images, owner, { postId: newest }),
       db.insert(vote).values({ postId: newest, userId: u.id }),

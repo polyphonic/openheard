@@ -1,5 +1,6 @@
 import { useLoaderData, useLocation } from "@tanstack/react-router";
 
+import { chainBuild } from "@/lib/chain-brand";
 import { Kbd } from "./bits";
 import { SourceLink } from "./help/portal-links";
 
@@ -22,7 +23,12 @@ export default function Footer() {
           <Kbd>c</Kbd> new post
         </span>
       </span> : null}
-      {!data || data.workspace.poweredBy ? (
+      {chainBuild ? (
+        <span className="w-full text-center text-balance leading-5 text-muted-foreground">
+          <a href="https://chainpasswords.com/" className="font-medium text-foreground hover:underline">Chain</a>
+          {" · Open-source password manager for humans and agents"}
+        </span>
+      ) : !data || data.workspace.poweredBy ? (
         <span className="md:pl-4">
           Powered by{" "}
           <a href="https://github.com/Heilonng23/openheard" className="font-semibold text-muted-foreground hover:text-foreground">

@@ -1,17 +1,22 @@
 import { Button } from "@openheard/ui/components/button";
 import { CopyIcon, PlusIcon } from "@phosphor-icons/react";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { ClaudeLogo, CursorLogo, OpenAILogo } from "@/components/admin/agent-logos";
 import { SectionHead, Toggle } from "@/components/admin/panel";
 import { createApiKey, listApiKeys, revokeApiKey } from "@/functions/settings";
+import { chainBuild } from "@/lib/chain-brand";
 import { since } from "@/lib/time";
 import { cn } from "@openheard/ui/lib/utils";
 import { PageHead } from "@/routes/dashboard/settings";
 
 export const Route = createFileRoute("/dashboard/settings/api-keys")({
+  beforeLoad: () => {
+    // Chain's public Worker does not serve the API or MCP endpoints.
+    if (chainBuild) throw redirect({ to: "/dashboard/settings/general" });
+  },
   loader: () => listApiKeys(),
   head: () => ({ meta: [{ title: "API keys · settings" }] }),
   component: ApiKeys,

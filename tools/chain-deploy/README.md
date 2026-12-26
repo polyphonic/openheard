@@ -6,6 +6,14 @@ Build from a clean signed revision. Keep the public fork and its AGPL source lin
 
 For the first release, in the printed project root above `.cloudflare`, use `cf deploy --prebuilt --worker chain-support --mode chain-production --provision=false --secrets-file "$protected_input"` with the intended account. Supply only `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and a new random `BETTER_AUTH_SECRET` through a secure input. Preserve these secrets on redeploy. No Access assertion binding, mail sender, preview URLs or default hostname. Verify the version, IDs and private R2 before attaching only `support.chainpasswords.com`. Check Google login, member-only posting, review visibility and widget framing. Roll back to a verified version, or detach the new domain on first release. Never redirect customers to preview.
 
+## Chain identity
+
+The two Chain builds serve the flat gold navigation mark from the Chain guide and the same favicon, polished artwork and touch icon as chainpasswords.com. The software license does not grant trademark rights. Other deployments should use their own identity.
+
+Set `SUPPORT_PUBLISHER_EMAIL` for production builds. Use the Polyphonic profile’s verified Google address, configured outside the repository as a server-side Worker setting. Use a fictional address for offline builds. Help articles, releases and new posts by workspace admins use this byline. If the address no longer identifies one verified Google workspace admin, those writes stop. Votes, uploads, activity, comments, imported records and member submissions keep their own identities. Widget sessions always act as visitors.
+
+A fresh production workspace uses `/chain/link-gold.svg`. The shell also uses that file when a previous workspace has no logo. Before setting an existing workspace logo, verify the deployed asset on its own host. Restore the previous logo setting before rolling back to a version without that asset.
+
 ## Preview only
 
 `preview` builds `chain-support-preview` for `https://support-preview.chainpasswords.com`. GitHub Actions have no release credentials or upload step; `deploy.yml` only dry-runs on `preview`. CI also checks `production`, but never uploads the production build. The maintainer must separately approve and set `production` as the GitHub default, protect both refs, and remove any old `main` release path. Disable upstream Alchemy/Workers Builds integrations and cancel queued provider deployments separately; changing this checkout does not change an already queued run.

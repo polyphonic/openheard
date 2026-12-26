@@ -86,20 +86,50 @@ export async function smoke({ Miniflare, built, origin, repo, revision, producti
     assert.equal(bindings.BETTER_AUTH_URL, origin);
 
     const request = (host, path) => app.dispatchFetch(`${host}${path}`, { redirect: "manual" });
-    for (const path of ["/", "/favicon.svg"]) {
+    for (const path of ["/", "/favicon.png", "/favicon.ico", "/landing", "/favicon.svg", "/chain/link-gold.svg"]) {
       const denied = await request("https://alternate.example", path);
       assert.equal(denied.status, 404);
       assert.equal(await denied.text(), "Not found");
     }
     const asset = await request(origin, "/favicon.svg");
     assert.equal(asset.status, 200);
-    assert.match(await asset.text(), /<svg\b/);
+    assert.match(await asset.text(), /<title>Chain<\/title>/);
+    for (const [path, target] of [["/landing", "/"], ["/favicon.ico", "/favicon.png"]]) {
+      const redirect = await request(origin, path);
+      assert.equal(redirect.status, 302);
+      assert.equal(redirect.headers.get("location"), `${origin}${target}`);
+    }
+    for (const path of ["/og.jpg", "/icon-192.png", "/icon-512.png"]) {
+      assert.equal((await request(origin, path)).status, 404, path);
+    }
+    for (const [path, name] of [["/favicon.png", "favicon.png"], ["/apple-touch-icon.png", "touch.png"], ["/mark.svg", "link-gold.svg"]]) {
+      const response = await request(origin, path);
+      assert.equal(response.status, 200, path);
+      assert.deepEqual(Buffer.from(await response.arrayBuffer()), await readFile(join(repo, "apps/web/public/chain", name)));
+    }
+    for (const name of ["favicon.png", "icon.svg", "link-gold.svg", "polished.png", "touch.png"]) {
+      const response = await request(origin, `/chain/${name}`);
+      assert.equal(response.status, 200, name);
+      assert.match(response.headers.get("content-type"), /^image\//);
+      assert.deepEqual(Buffer.from(await response.arrayBuffer()), await readFile(join(repo, "apps/web/public/chain", name)));
+    }
     for (const path of [...(production ? ["/help/install-chain", "/help/report-a-problem"] : []), "/", "/contact", "/feedback", "/roadmap", "/changelog", "/widget?tab=feedback", "/widget?tab=roadmap"]) {
       const response = await request(origin, path);
       assert.equal(response.status, 200, path);
       const html = await response.text();
+      assert.match(html, /<html[^>]*data-chain/, path);
+      assert.ok(html.includes('src="/chain/link-gold.svg"'), path);
+      assert.ok(html.includes('href="/favicon.png"'), path);
+      assert.doesNotMatch(html, /Powered by |https:\/\/openheard\.com|<title>[^<]*openheard/i, path);
+      assert.ok(html.includes(`https://github.com/polyphonic/openheard/tree/${revision}`), path);
+      if (!path.startsWith("/widget?")) assert.ok(html.includes("Open-source password manager for humans and agents"), path);
+      if (path === "/") assert.ok(html.includes('src="/chain/polished.png"'));
+      if (path === "/feedback") {
+        assert.ok(html.includes("Public feedback."));
+        assert.ok(html.includes(`href="${site}/feedback"`));
+        assert.ok(html.includes("New post"));
+      }
       if (!production) assert.doesNotMatch(html, /report-a-problem|suggest-an-improvement/);
-      if (path === "/") assert.ok(html.includes(`https://github.com/polyphonic/openheard/tree/${revision}`));
       if (path === "/contact") assert.ok(html.includes(`${site}/feedback`));
       if (path.startsWith("/widget?")) {
         assert.equal(response.headers.get("content-security-policy"), `frame-ancestors 'self' ${site}`);
@@ -112,6 +142,9 @@ export async function smoke({ Miniflare, built, origin, repo, revision, producti
     const page = await request(origin, "/login");
     const body = await page.text();
     assert.equal(page.status, 200, body.slice(0, 300));
+    assert.ok(body.includes('src="/chain/link-gold.svg"'));
+    assert.ok(body.includes('href="/apple-touch-icon.png"'));
+    assert.ok(body.includes('href="/favicon.png"'));
     assert.match(page.headers.get("content-type") ?? "", /text\/html/);
     assert.ok(page.headers.has("x-content-type-options"), "Expected SSR wrapper security headers");
     const scriptPath = body.match(/"(\/assets\/[^"\s]+\.js)"/)?.[1];

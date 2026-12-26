@@ -14,6 +14,8 @@ export default {
       return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
     }
     if (request.method === "GET" || request.method === "HEAD") {
+      if (/^\/landing\/?$/i.test(url.pathname)) return Response.redirect(`${ORIGIN}/`, 302);
+      if (url.pathname === "/favicon.ico") return Response.redirect(`${ORIGIN}/favicon.png`, 302);
       const asset = await env.ASSETS.fetch(request);
       if (asset.status !== 404) return asset;
     }

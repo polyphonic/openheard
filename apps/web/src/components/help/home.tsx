@@ -1,10 +1,11 @@
-import { ArrowRightIcon, BookOpenIcon, CaretDownIcon, ChatCircleIcon, FileTextIcon, LinkIcon, MagnifyingGlassIcon, MapTrifoldIcon, XIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon, BookOpenIcon, CaretDownIcon, ChatCircleIcon, FileTextIcon, MagnifyingGlassIcon, MapTrifoldIcon, XIcon } from "@phosphor-icons/react";
 import { Link, useLoaderData, useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
 import { cn } from "@openheard/ui/lib/utils";
 import { Kbd } from "@/components/bits";
 import { searchHelp, type getHelpCenter } from "@/functions/help";
+import { chainBuild } from "@/lib/chain-brand";
 import { readHelpQuery } from "@/lib/portal-search";
 import { AskOnBoard, HelpIconBox, HelpLabel } from "./bits";
 import { isChainPortal, SourceLink, SupportLink } from "./portal-links";
@@ -95,13 +96,12 @@ export function HelpHome({ data, query = "", updateQuery, landing = false }: { d
 
   return (
     <main className="mx-auto flex w-full max-w-[1072px] flex-1 flex-col gap-9 px-4 pt-6 pb-10 md:gap-12 md:px-8 md:pt-9">
-      <section aria-labelledby="help-title" className="rounded-xl border border-amber-700/20 bg-amber-50/60 px-4 pt-9 pb-8 text-center dark:border-amber-400/20 dark:bg-[#1b1812] sm:px-8 md:pt-12 md:pb-10">
+      <section aria-labelledby="help-title" className="rounded-xl border bg-card px-4 py-8 text-center sm:px-8 md:py-10">
         <div className="mx-auto flex w-full max-w-[560px] flex-col items-center">
-          <div className="inline-flex items-center gap-2 text-sm font-medium text-amber-800 dark:text-amber-300">
-            {chain ? <LinkIcon aria-hidden className="size-4" /> : null}
-            {chain ? "Chain Support" : workspace.name}
-          </div>
-          <h1 id="help-title" className="mt-3 text-[32px] leading-[1.1] font-semibold tracking-[-0.04em] text-balance md:text-[44px]">
+          {chainBuild && landing ? (
+            <img src="/chain/polished.png" alt="" width={112} height={112} className="mb-7 size-28 object-contain" />
+          ) : !chainBuild ? <div className="mb-3 text-sm font-medium">{workspace.name}</div> : null}
+          <h1 id="help-title" className="text-[40px] leading-[1.05] font-medium tracking-[-0.04em] text-balance md:text-[56px]">
             {landing ? "How can we help?" : "Help center"}
           </h1>
           <p className="mt-3 max-w-[42ch] text-sm/6 text-pretty text-muted-foreground md:text-[15px]">
@@ -184,9 +184,9 @@ export function HelpHome({ data, query = "", updateQuery, landing = false }: { d
 function Shortcut({ to, icon: Icon, children }: { to: "/help" | "/feedback" | "/roadmap" | "/changelog"; icon: typeof BookOpenIcon; children: string }) {
   return (
     <Link to={to} className="flex min-h-12 items-center gap-2.5 rounded-md px-2 text-sm font-medium hover:bg-accent/50 focus-visible:outline-2 focus-visible:-outline-offset-2 sm:flex-1 sm:justify-center">
-      <Icon aria-hidden className="size-4 shrink-0 text-amber-800 dark:text-amber-300" />
+      <Icon aria-hidden className="size-5 shrink-0 text-muted-foreground" />
       {children}
-      <ArrowRightIcon aria-hidden className="size-3 shrink-0 text-muted-foreground" />
+      <ArrowRightIcon aria-hidden className="hidden size-3 shrink-0 text-muted-foreground min-[360px]:inline" />
     </Link>
   );
 }
@@ -308,7 +308,7 @@ function SearchBox({ value, onChange, firstHit, includeFaq }: { value: string; o
       if (firstHit) void navigate({ to: "/help/$slug", params: { slug: firstHit.slug } });
       else if (value.trim()) document.querySelector<HTMLElement>("[data-help-hit]")?.focus();
     }}>
-      <MagnifyingGlassIcon aria-hidden className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-amber-800 dark:text-amber-300" />
+      <MagnifyingGlassIcon aria-hidden className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground" />
       <input
         id="help-search-input"
         ref={ref}
@@ -325,18 +325,18 @@ function SearchBox({ value, onChange, firstHit, includeFaq }: { value: string; o
             document.querySelector<HTMLElement>("[data-help-hit]")?.focus();
           }
         }}
-        placeholder={includeFaq ? "Search articles and FAQs" : "Search articles"}
+        placeholder={includeFaq ? "Search help" : "Search articles"}
         aria-label={includeFaq ? "Search help articles and FAQs" : "Search help articles"}
         autoComplete="off"
         spellCheck={false}
-        className="h-13 w-full rounded-xl border border-amber-700/25 bg-background pr-15 pl-11 text-base text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-amber-700 dark:border-amber-400/25 dark:focus-visible:ring-amber-300"
+        className="h-13 w-full rounded-md border border-input bg-background pr-12 pl-11 text-base text-foreground outline-none placeholder-shown:pr-3 placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring sm:placeholder-shown:pr-15"
       />
       {value ? (
         <button type="button" onClick={() => { onChange(""); ref.current?.focus(); }} aria-label="Clear search" className="absolute top-1/2 right-1 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2">
           <XIcon aria-hidden className="size-4" />
         </button>
       ) : (
-        <Kbd className="pointer-events-none absolute top-1/2 right-3 h-6 min-w-7 -translate-y-1/2 rounded-md px-1.5 text-xs">{mac ? "⌘K" : "/"}</Kbd>
+        <Kbd className="pointer-events-none absolute top-1/2 right-3 hidden sm:inline-flex h-6 min-w-7 -translate-y-1/2 rounded-md px-1.5 text-xs">{mac ? "⌘K" : "/"}</Kbd>
       )}
     </form>
   );

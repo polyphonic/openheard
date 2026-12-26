@@ -39,6 +39,7 @@ import { Panel } from "@/components/admin/panel";
 import { DashboardErrorState, DashboardPanelSkeleton } from "@/components/states";
 import { listRoadmapAdmin } from "@/functions/admin";
 import { setStatus } from "@/functions/posts";
+import { dashboardBrand } from "@/lib/chain-brand";
 import { KIND_ICON, roadmapStatuses, useStatuses } from "@/lib/status";
 import type { StatusInfo } from "@/lib/status";
 import { cn } from "@openheard/ui/lib/utils";
@@ -61,7 +62,7 @@ export const Route = createFileRoute("/dashboard/roadmap")({
   loader: async ({ deps }) => {
     return listRoadmapAdmin({ data: { sort: deps.sort ?? "top", board: deps.board } });
   },
-  head: () => ({ meta: [{ title: "Roadmap · openheard" }] }),
+  head: () => ({ meta: [{ title: `Roadmap · ${dashboardBrand}` }] }),
   component: Roadmap,
   errorComponent: ({ error }) => <DashboardErrorState message={(error as Error)?.message} retry="/dashboard/roadmap" />,
   pendingComponent: DashboardPanelSkeleton,

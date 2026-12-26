@@ -23,7 +23,7 @@ type Saved = Data["integrations"][number];
 const COPY: Record<IntegrationKind, { title: string; help: string; placeholder: string }> = {
   slack: { title: "Slack", help: "Create an incoming webhook for the channel in Slack, then paste it here.", placeholder: "https://hooks.slack.com/services/…" },
   discord: { title: "Discord", help: "In the channel settings, open Integrations, create a webhook and copy its URL.", placeholder: "https://discord.com/api/webhooks/…" },
-  webhook: { title: "Webhook", help: "Any https endpoint. We POST JSON and sign it so you can check it came from us.", placeholder: "https://example.com/hooks/openheard" },
+  webhook: { title: "Webhook", help: "Any https endpoint. We POST JSON and sign it so you can check it came from us.", placeholder: "https://example.com/hooks/feedback" },
 };
 
 function Integrations() {

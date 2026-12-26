@@ -1,6 +1,7 @@
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
 @import "@openheard/ui/globals.css";
+@import "./chain.css";
 
 .dark {
   --muted-foreground: #a1a1aa;

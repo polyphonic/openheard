@@ -4,6 +4,7 @@ import { Link, Outlet, createFileRoute, redirect, useLoaderData, useLocation } f
 import { Panel } from "@/components/admin/panel";
 import { DashboardErrorState, DashboardPanelSkeleton } from "@/components/states";
 import { SETTINGS_NAV } from "@/lib/admin-nav";
+import { chainBuild } from "@/lib/chain-brand";
 import { DEMO_HIDDEN_SETTINGS, isDemo } from "@/lib/demo";
 import { cn } from "@openheard/ui/lib/utils";
 
@@ -27,7 +28,7 @@ function SettingsLayout() {
   const root = useLoaderData({ from: "__root__" });
   // The demo hands admin to anyone, so the settings that spend money, show
   // member emails or outlive the nightly reset are not there at all.
-  const locked = isDemo(root.workspace) ? (DEMO_HIDDEN_SETTINGS as readonly string[]) : [];
+  const locked: readonly string[] = isDemo(root.workspace) ? DEMO_HIDDEN_SETTINGS : chainBuild ? ["api-keys"] : [];
   const groups = SETTINGS_NAV.map((g) => ({ group: g.group, items: g.items.filter(([slug]) => !locked.includes(slug)) })).filter((g) => g.items.length > 0);
   const onLocked = locked.some((slug) => pathname === `/dashboard/settings/${slug}`);
   return (

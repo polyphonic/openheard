@@ -45,7 +45,15 @@ export async function build(config, mode, target) {
   await copyFile(join(server, "server.js"), join(bundle, "server.js"));
   await copyFile(join(here, "worker.mjs"), join(bundle, "worker.mjs"));
   await copyFile(join(here, target), join(bundle, "target.mjs"));
-  await writeAssets({ root, sourceDirectory: join(dist, "client"), filter: (path) =>
+  // Also serve Chain icons to clients that probe the conventional root paths.
+  const client = join(dist, "client");
+  await copyFile(join(client, "chain/favicon.png"), join(client, "favicon.png"));
+  await copyFile(join(client, "chain/link-gold.svg"), join(client, "mark.svg"));
+  await copyFile(join(client, "chain/icon.svg"), join(client, "favicon.svg"));
+  await copyFile(join(client, "chain/touch.png"), join(client, "apple-touch-icon.png"));
+  const marketingAssets = /^(?:landing\/|og\.jpg$|icon-(?:192|512)\.png$)/;
+  await writeAssets({ root, sourceDirectory: client, filter: (path) =>
+    !marketingAssets.test(path.replace(/^\//, "")) &&
     !path.split("/").some((component) => component.startsWith(".")) && !path.endsWith(".map"),
   });
   await writeRootConfig({ root, buildContext: { mode: mode, isPreview: false } });

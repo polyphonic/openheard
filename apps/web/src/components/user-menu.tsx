@@ -34,11 +34,9 @@ export default function UserMenu() {
 
   if (!user) {
     return (
-      <Link to="/login">
-        <Button variant="outline" size="sm">
-          Sign in
-        </Button>
-      </Link>
+      <Button variant="outline" size="sm" className="min-h-11 md:min-h-8" nativeButton={false} render={<Link to="/login" />}>
+        Sign in
+      </Button>
     );
   }
 

@@ -58,10 +58,10 @@ export function AuthForm({
   return (
     <div className="flex w-full flex-col items-center gap-6">
       <div className="flex flex-col items-center gap-1.5 text-center">
-        <h1 className="text-[22px] font-semibold tracking-[-0.02em]">
+        <h1 className="text-[22px] font-medium tracking-[-0.02em]">
           Sign in to {wsName}
         </h1>
-        <p className="text-sm text-muted-foreground">{hasGoogle || hasEmail ? "Sign in to vote or comment." : "Sign-in is unavailable. You can still browse feedback and the roadmap."}</p>
+        <p className="text-sm text-muted-foreground">{hasGoogle || hasEmail ? "Sign in to post, vote or comment." : "Sign-in is unavailable. You can still browse feedback and the roadmap."}</p>
       </div>
 
       {hasGoogle ? (

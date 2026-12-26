@@ -14,6 +14,7 @@ import { Panel } from "@/components/admin/panel";
 import { HelpIcon, Markdown } from "@/components/help/bits";
 import { DashboardErrorState, DashboardPanelSkeleton } from "@/components/states";
 import { deleteHelpArticle, deleteHelpCollection, listHelpAdmin, reorderHelpCollections, saveHelpArticle, saveHelpCollection } from "@/functions/help";
+import { dashboardBrand } from "@/lib/chain-brand";
 import { HELP_ICONS, HELP_SLUG, parseMarkdown, slugify, type HelpIcon as HelpIconName } from "@/lib/help";
 import { ago, fullDate } from "@/lib/time";
 import { cn } from "@openheard/ui/lib/utils";
@@ -31,7 +32,7 @@ export const Route = createFileRoute("/dashboard/help")({
   }),
   loaderDeps: () => ({}),
   loader: () => listHelpAdmin(),
-  head: () => ({ meta: [{ title: "Help center · openheard" }] }),
+  head: () => ({ meta: [{ title: `Help center · ${dashboardBrand}` }] }),
   component: HelpPage,
   errorComponent: ({ error }) => <DashboardErrorState message={(error as Error)?.message} retry="/dashboard/help" />,
   pendingComponent: DashboardPanelSkeleton,

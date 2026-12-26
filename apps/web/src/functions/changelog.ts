@@ -15,7 +15,10 @@ export const listChangelog = createServerFn({ method: "GET" })
     const entries = await db.query.changelogEntry.findMany({
       where: and(eq(changelogEntry.workspaceId, context.workspace.id), admin ? undefined : isNotNull(changelogEntry.publishedAt)),
       orderBy: [desc(sql`coalesce(${changelogEntry.publishedAt}, ${changelogEntry.createdAt})`)],
-      with: { posts: { with: { post: { columns: { id: true, title: true, voteCount: true } } } } },
+      with: {
+        author: { columns: { name: true } },
+        posts: { with: { post: { columns: { id: true, title: true, voteCount: true } } } },
+      },
     });
     return entries.map((e) => ({ ...e, posts: e.posts.map((p) => p.post) }));
   });

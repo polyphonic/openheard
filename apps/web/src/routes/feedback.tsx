@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { Button } from "@openheard/ui/components/button";
 import { Avatar, StatusLabel } from "@/components/bits";
+import { PublicPostNotice } from "@/components/public-post-notice";
 import { NewPostDialog, type OptimisticPost } from "@/components/new-post-dialog";
 import { RailItem, RailLabel, Shell } from "@/components/shell";
 import { FeedSkeleton } from "@/components/states";
@@ -109,8 +110,8 @@ function BoardPage() {
 
   const rail = (
     <>
-      <Button full arrow size="lg" onClick={tryCompose} className="brand-cta">
-        Post idea
+      <Button full arrow size="lg" onClick={tryCompose} className="brand-cta hidden lg:inline-flex">
+        New post
       </Button>
       <div className="flex flex-col gap-0.5">
         <RailLabel>Boards</RailLabel>
@@ -133,8 +134,9 @@ function BoardPage() {
   return (
     <Shell rail={rail}>
       <h1 className="sr-only">Feedback board</h1>
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-[18px]">
+      <PublicPostNotice />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3 sm:gap-[18px]">
           {(["trending", "top", "new"] as const).map((s) => (
             <button
               key={s}
@@ -152,18 +154,18 @@ function BoardPage() {
               “{search.q}” ×
             </button>
           ) : null}
-          <span>
+          <span className="hidden sm:inline">
             {total} {total === 1 ? "post" : "posts"}
           </span>
           {/* Below lg the rail drops under the feed, so posting needs its own button up here. */}
           <Button size="sm" arrow onClick={tryCompose} className="brand-cta font-sans lg:hidden">
-            Post idea
+            New post
           </Button>
         </div>
       </div>
 
       {posts.length === 0 && !optimisticPost ? (
-        <EmptyBoard filtered={filtered} onNew={tryCompose} onClear={() => navigate({ search: {} })} />
+        <EmptyBoard filtered={filtered} onClear={() => navigate({ search: {} })} />
       ) : (
         <ol role="list" className="divide-y divide-white/6">
           {[...(optimisticPost ? [optimisticPost] : []), ...posts].map((p, i) => {
@@ -230,21 +232,12 @@ function BoardPage() {
   );
 }
 
-function EmptyBoard({ filtered, onNew, onClear }: { filtered: boolean; onNew: () => void; onClear: () => void }) {
+function EmptyBoard({ filtered, onClear }: { filtered: boolean; onClear: () => void }) {
   return (
-    <div className="flex flex-col items-center gap-3 px-6 py-20 text-center">
-      <p className="text-[14px] font-semibold">{filtered ? "Nothing matches" : "No posts yet"}</p>
-      <p className="max-w-sm text-sm text-muted-foreground">{filtered ? "Try a different filter, or post the thing you were looking for." : "The first post sets the tone. Say what you wish the product did."}</p>
-      <div className="mt-2 flex gap-2">
-        {filtered ? (
-          <Button variant="secondary" onClick={onClear}>
-            Clear filters
-          </Button>
-        ) : null}
-        <Button arrow onClick={onNew} className="brand-cta">
-          Post idea
-        </Button>
-      </div>
+    <div className="flex flex-col items-center gap-3 px-6 py-10 text-center lg:py-20">
+      <p className="text-sm font-medium">{filtered ? "Nothing matches" : "No posts yet"}</p>
+      <p className="max-w-sm text-sm text-muted-foreground">{filtered ? "Try a different filter or start a new post." : "Report a bug, ask a question or suggest a change."}</p>
+      {filtered ? <Button variant="secondary" onClick={onClear}>Clear filters</Button> : null}
     </div>
   );
 }

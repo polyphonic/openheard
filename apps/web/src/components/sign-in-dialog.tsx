@@ -3,6 +3,8 @@ import { useLoaderData, useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 
 import { AuthForm } from "@/components/auth-form";
+import { WorkspaceLogo } from "@/components/logo";
+import { chainBuild } from "@/lib/chain-brand";
 import { closeSignIn, consumePendingAction, useSignInDialog } from "@/lib/pending-action";
 import { toggleVote, addComment } from "@/functions/posts";
 
@@ -16,7 +18,7 @@ export function SignInDialog() {
     replayPendingAction(router);
   }, [root.user, router]);
 
-  const wsName = root.workspace?.name ?? "openheard";
+  const wsName = chainBuild ? "Chain Support" : root.workspace?.name ?? "openheard";
   const hasGoogle = root.googleSignIn;
   const callbackURL = typeof window !== "undefined" ? `${window.location.pathname}${window.location.search}${window.location.hash}` : "/";
 
@@ -28,7 +30,8 @@ export function SignInDialog() {
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) closeSignIn(); }}>
-      <DialogContent className="max-w-[380px]">
+      <DialogContent className="max-w-[min(380px,calc(100vw-2rem))]">
+        {chainBuild ? <div className="flex justify-center"><WorkspaceLogo size={32} /></div> : null}
         <AuthForm
           wsName={wsName}
           hasGoogle={hasGoogle}

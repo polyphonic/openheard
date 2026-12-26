@@ -4,6 +4,7 @@ import { Suspense, lazy, useCallback } from "react";
 import { HelpHome } from "@/components/help/home";
 import { HelpHomeSkeleton } from "@/components/states";
 import { getHelpCenter } from "@/functions/help";
+import { chainBuild } from "@/lib/chain-brand";
 import { readHomeSearch } from "@/lib/portal-search";
 
 const Landing = lazy(() => import("@/components/landing/page").then((m) => ({ default: m.Landing })));
@@ -13,13 +14,13 @@ export const Route = createFileRoute("/")({
   loaderDeps: ({ search }) => ({ feedback: search.feedback }),
   loader: async ({ deps, parentMatchPromise, location }) => {
     const parent = await parentMatchPromise;
-    if (parent.loaderData?.marketing) return { marketing: true as const };
+    if (!chainBuild && parent.loaderData?.marketing) return { marketing: true as const };
     if (deps.feedback) throw redirect({ to: "/feedback", search: deps.feedback, hash: location.hash, statusCode: 301, replace: true });
     return { marketing: false as const, help: await getHelpCenter().catch(() => null) };
   },
   head: ({ loaderData, match }) => {
     const marketing = loaderData?.marketing;
-    const title = marketing ? "openheard · the open source Canny alternative" : "Support center";
+    const title = marketing ? "openheard · the open source Canny alternative" : chainBuild ? "Chain Support" : "Support center";
     const description = marketing
       ? "Collect feedback, let users vote, ship a public roadmap and changelog. Self-host in one command or use the cloud. Works with Claude, Cursor and any MCP agent."
       : "Find help articles, browse common questions, or contact support.";

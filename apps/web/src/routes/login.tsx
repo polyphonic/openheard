@@ -1,10 +1,12 @@
 import { createFileRoute, redirect, useLoaderData, useRouter } from "@tanstack/react-router";
 
 import { AuthForm } from "@/components/auth-form";
+import { SourceLink } from "@/components/help/portal-links";
 import { WorkspaceLogo } from "@/components/logo";
 import { myWorkspaces } from "@/functions/admin";
 import { getUser } from "@/functions/get-user";
 import { getWorkspace } from "@/functions/workspace";
+import { chainBuild } from "@/lib/chain-brand";
 import { workspaceUrl } from "@/lib/workspace-url";
 
 type Search = { redirect?: string };
@@ -24,7 +26,7 @@ export const Route = createFileRoute("/login")({
     if (own.length > 0) throw redirect({ href: workspaceUrl(own[own.length - 1]!.id, root.rootDomain, "/dashboard") });
     throw redirect({ to: "/new" });
   },
-  head: () => ({ meta: [{ title: "Sign in · feedback" }] }),
+  head: () => ({ meta: [{ title: chainBuild ? "Sign in · Chain Support" : "Sign in · feedback" }] }),
   component: LoginPage,
 });
 
@@ -33,7 +35,7 @@ function LoginPage() {
   const root = useLoaderData({ from: "__root__" });
   const search = Route.useSearch();
 
-  const wsName = root.workspace?.name ?? "openheard";
+  const wsName = chainBuild ? "Chain Support" : root.workspace?.name ?? "openheard";
   const hasGoogle = root.googleSignIn;
   const callbackURL = search.redirect ?? (root.marketing ? "/new" : "/feedback");
 
@@ -82,6 +84,7 @@ function LoginPage() {
           onSuccess={afterAuth}
           hasEmail={root.emailSignIn}
         />
+        {chainBuild ? <SourceLink className="min-h-11 text-xs" /> : null}
       </div>
     </main>
   );

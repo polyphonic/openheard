@@ -6,6 +6,7 @@ import { useState } from "react";
 import { VoteButton } from "@/components/vote-button";
 import { getRoadmap } from "@/functions/posts";
 import type { listChangelog } from "@/functions/changelog";
+import { chainBuild } from "@/lib/chain-brand";
 import { roadmapStatuses } from "@/lib/status";
 
 import { rowKeyDown, useLoad, useWidget } from "./context";
@@ -114,7 +115,8 @@ function ChangelogRow({ entry: e, fresh, onPost }: { entry: ChangelogEntry; fres
         onKeyDown={(ev) => long && ev.key === "Enter" && setOpen((o) => !o)}
         className={cn("flex flex-col gap-1.5 rounded-xl px-2.5 py-3.5 outline-none", long && "cursor-pointer hover:bg-card focus-visible:bg-card")}
       >
-        <div className="flex items-center gap-2 text-xs tabular-nums">
+        <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
+          {chainBuild && e.author ? <span className="font-medium text-muted-foreground">{e.author.name}</span> : null}
           <span className="text-faint">{shortDate(e.publishedAt ?? e.createdAt)}</span>
           {e.version ? <span className="text-muted-foreground">{e.version}</span> : null}
           {fresh ? (

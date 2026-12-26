@@ -5,7 +5,8 @@ import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
 
 import { Row, SectionHead } from "@/components/admin/panel";
-import Logo from "@/components/logo";
+import { WorkspaceLogo } from "@/components/logo";
+import { chainBuild } from "@/lib/chain-brand";
 import { applyBrand, matchBrand } from "@/functions/brand";
 import { saveWorkspace } from "@/functions/settings";
 import { PageHead } from "@/routes/dashboard/settings";
@@ -82,9 +83,9 @@ function Branding() {
           <span className="text-[13px] leading-none font-semibold tabular-nums">128</span>
         </span>
       </Row>
-      <Row label="Logo" help={ws.logoUrl ? "Shown in the board header and the widget." : "Match your website above to bring in your logo."}>
+      <Row label="Logo" help={ws.logoUrl || chainBuild ? "Shown in the board header and the widget." : "Match your website above to bring in your logo."}>
         <div className="flex items-center gap-2.5">
-          {ws.logoUrl ? <img src={ws.logoUrl} alt="" className="size-9 rounded-lg border object-cover" /> : <Logo size={36} />}
+          <WorkspaceLogo size={36} />
           {ws.logoUrl ? (
             <Button variant="secondary" size="sm" onClick={removeLogo}>
               Remove

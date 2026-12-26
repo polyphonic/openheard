@@ -1,10 +1,14 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
 import { Landing } from "@/components/landing/page";
+import { chainBuild } from "@/lib/chain-brand";
 
 // Preview of the marketing page. In the cloud it is also served at the root
 // domain, see __root.tsx.
 export const Route = createFileRoute("/landing")({
+  beforeLoad: () => {
+    if (chainBuild) throw redirect({ to: "/", replace: true });
+  },
   head: () => {
     const title = "openheard · the open source Canny alternative";
     const description =

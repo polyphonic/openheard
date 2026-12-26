@@ -24,7 +24,9 @@ import { Link, useLoaderData, useLocation, useRouter } from "@tanstack/react-rou
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 
-import Logo from "@/components/logo";
+import { WorkspaceLogo } from "@/components/logo";
+import { SourceLink } from "@/components/help/portal-links";
+import { chainBuild } from "@/lib/chain-brand";
 import { authClient } from "@/lib/auth-client";
 import { myWorkspaces } from "@/functions/admin";
 import { isDemo } from "@/lib/demo";
@@ -50,8 +52,8 @@ function WorkspaceSwitcher() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="group/ws flex h-7 items-center gap-2 rounded-md pr-1.5 pl-0.5 text-sm font-semibold outline-none hover:bg-accent/60 focus-visible:ring-1 focus-visible:ring-ring">
-        <Logo size={18} />
-        <span className="truncate text-[15px]">{root.workspace.name}</span>
+        <WorkspaceLogo size={28} />
+        <span className="truncate text-[15px] font-medium">{root.workspace.name}</span>
         <CaretDownIcon className="size-2.5 text-faint opacity-0 group-hover/ws:opacity-100" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="min-w-52">
@@ -168,6 +170,7 @@ function AccountMenu({ children }: { children: ReactNode }) {
   return (
     <div className="flex shrink-0 flex-col gap-0.5 border-t pt-3">
       {children}
+      {chainBuild ? <SourceLink className="min-h-9 px-2 text-xs" /> : null}
       <DropdownMenu>
         <DropdownMenuTrigger className="flex h-9 w-full items-center gap-2 rounded-md px-2 outline-none hover:bg-accent/60 focus-visible:ring-1 focus-visible:ring-ring">
           <span className="size-[22px] rounded-full border border-input bg-accent" />
@@ -294,7 +297,7 @@ export function AdminRail({ onExpand, onNewPost }: { onExpand?: () => void; onNe
       <DropdownMenu>
         <Tip label={root.workspace.name}>
           <DropdownMenuTrigger className="mb-2.5 inline-flex size-9 shrink-0 items-center justify-center rounded-lg outline-none hover:bg-accent/60 focus-visible:ring-1 focus-visible:ring-ring">
-            <Logo size={20} />
+            <WorkspaceLogo size={28} />
           </DropdownMenuTrigger>
         </Tip>
         <DropdownMenuContent align="start" side="right" className="min-w-52">

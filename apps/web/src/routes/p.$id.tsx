@@ -139,7 +139,7 @@ function PostPage() {
   const rail = (
     <>
       <Button full arrow size="lg" onClick={() => router.navigate({ to: "/feedback" })} className="brand-cta">
-        Post idea
+        View feedback
       </Button>
       <section>
         <RailLabel>Voters</RailLabel>

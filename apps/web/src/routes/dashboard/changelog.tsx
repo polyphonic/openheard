@@ -9,6 +9,7 @@ import { Avatar } from "@/components/bits";
 import { DashboardErrorState, DashboardPanelSkeleton } from "@/components/states";
 import { deleteChangelog, listChangelog, saveChangelog } from "@/functions/changelog";
 import { searchPosts } from "@/functions/posts";
+import { dashboardBrand } from "@/lib/chain-brand";
 import { ago, fullDate } from "@/lib/time";
 import { cn } from "@openheard/ui/lib/utils";
 
@@ -21,7 +22,7 @@ export const Route = createFileRoute("/dashboard/changelog")({
   }),
   loaderDeps: () => ({}),
   loader: () => listChangelog(),
-  head: () => ({ meta: [{ title: "Changelog · openheard" }] }),
+  head: () => ({ meta: [{ title: `Changelog · ${dashboardBrand}` }] }),
   component: ChangelogPage,
   errorComponent: ({ error }) => <DashboardErrorState message={(error as Error)?.message} retry="/dashboard/changelog" />,
   pendingComponent: DashboardPanelSkeleton,

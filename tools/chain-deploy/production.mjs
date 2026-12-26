@@ -4,7 +4,8 @@ import { ORIGIN } from "./production-target.mjs";
 import { smoke } from "./smoke.mjs";
 
 assert.equal(process.argv.length, 3, "Usage: node production.mjs <scratch helper directory>");
-const { SUPPORT_DB_ID, SUPPORT_KV_ID } = process.env;
+const { SUPPORT_DB_ID, SUPPORT_KV_ID, SUPPORT_PUBLISHER_EMAIL } = process.env;
+assert.match(SUPPORT_PUBLISHER_EMAIL ?? "", /^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Set the verified workspace publisher email");
 assert.match(SUPPORT_DB_ID ?? "", /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/);
 assert.match(SUPPORT_KV_ID ?? "", /^[a-f0-9]{32}$/);
 assert.notEqual(SUPPORT_DB_ID, "baa8eb2b-caf3-490d-9779-6a2d45042cad");
@@ -26,6 +27,7 @@ const config = {
     UPLOAD_IP_LIMIT: { type: "rate-limit", namespace: "1202", simple: { limit: 30, period: 60 } },
     ASSETS: { type: "assets" },
     SUPPORT_STAGE: text("production"),
+    SUPPORT_PUBLISHER_EMAIL: text(SUPPORT_PUBLISHER_EMAIL.toLowerCase()),
     SUPPORT_MAIL_ENABLED: text("false"),
     SUPPORT_INBOX_ENABLED: text("true"),
     BETTER_AUTH_URL: text(ORIGIN),

@@ -15,6 +15,7 @@ import { DashboardErrorState, DashboardPanelSkeleton } from "@/components/states
 import { listInbox, setBoard } from "@/functions/admin";
 import { AttachButton, AttachmentGallery, DraftError, DraftTray, DropOverlay, useImageDrafts } from "@/components/attachments";
 import type { AttachmentView } from "@/lib/attachments";
+import { dashboardBrand } from "@/lib/chain-brand";
 import { isDemo } from "@/lib/demo";
 import { REACTIONS, addComment, getPost, setEta as setEtaFn, setStatus, setTags, togglePin, toggleReaction } from "@/functions/posts";
 import { KIND_ICON, findStatus, useStatuses } from "@/lib/status";
@@ -33,7 +34,7 @@ export const Route = createFileRoute("/dashboard/inbox")({
   }),
   loaderDeps: ({ search }) => ({ status: search.status, sort: search.sort, board: search.board, tag: search.tag }),
   loader: async ({ deps }) => ({ list: await listInbox({ data: { status: deps.status, sort: deps.sort ?? "new", board: deps.board, tag: deps.tag } }) }),
-  head: () => ({ meta: [{ title: "Posts · openheard" }] }),
+  head: () => ({ meta: [{ title: `Posts · ${dashboardBrand}` }] }),
   component: Inbox,
   errorComponent: ({ error }) => <DashboardErrorState message={(error as Error)?.message} retry="/dashboard/inbox" />,
   pendingComponent: DashboardPanelSkeleton,

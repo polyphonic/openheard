@@ -1,0 +1,75 @@
+/* Chain design guide: gold identifies the product and focus, not safety. */
+html[data-chain] {
+  color-scheme: light;
+  --background: #fafafa;
+  --card: #fff;
+  --foreground: #17181b;
+  --muted-foreground: #60656e;
+  --border: #dcdde0;
+  --secondary: #f1f2f3;
+  --link: #735819;
+  --link-foreground: #fff;
+  --destructive: #b32636;
+  --status-shipped: #236746;
+  --status-progress: #2358a9;
+  --status-planned: #865018;
+  --input: #737983;
+  --faint: var(--muted-foreground);
+  --accent: var(--secondary);
+  --muted: var(--secondary);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --card-foreground: var(--foreground);
+  --primary: var(--foreground);
+  --primary-foreground: var(--background);
+  --secondary-foreground: var(--foreground);
+  --accent-foreground: var(--foreground);
+  --ring: var(--link);
+  --sidebar: var(--background);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  --radius-md: 6px;
+}
+
+html[data-chain].dark {
+  color-scheme: dark;
+  --background: #08090b;
+  --card: #151619;
+  --foreground: #e7e9ed;
+  --muted-foreground: #9da3ad;
+  --border: #303238;
+  --secondary: #1d1f23;
+  --link: #e5c45b;
+  --link-foreground: #08090b;
+  --destructive: #ff8f8f;
+  --status-shipped: #83ceaa;
+  --status-progress: #93b8ff;
+  --status-planned: #f2bc79;
+}
+
+html[data-chain] .brand-cta {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 500;
+  border-radius: 6px;
+  box-shadow: none;
+}
+html[data-chain] .brand-cta:hover {
+  background: color-mix(in srgb, var(--primary), var(--primary-foreground) 12%);
+}
+html[data-chain] :focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+html[data-chain] :is(code, pre, kbd) {
+  font-variant-ligatures: none;
+}
+html[data-chain] [role="dialog"] { border-radius: 16px; }
+@media (prefers-reduced-motion: reduce) {
+  html[data-chain] *, html[data-chain] *::before, html[data-chain] *::after {
+    transition-duration: 0s;
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+  }
+}

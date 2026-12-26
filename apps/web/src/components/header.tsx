@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { Kbd } from "./bits";
 import { isChainPortal } from "./help/portal-links";
-import Logo from "./logo";
+import { WorkspaceLogo } from "./logo";
 import { ThemeSwitch } from "./theme-switch";
 import UserMenu from "./user-menu";
 import { cn } from "@openheard/ui/lib/utils";
@@ -45,9 +45,9 @@ export default function Header() {
         ) : (
           <>
             <div className="flex h-full items-center gap-3 md:gap-4">
-              <Link to="/" aria-label={chain ? "Chain Support home" : "Home"} className="flex items-center gap-2.5 text-[14px] font-semibold tracking-[-0.01em] text-foreground">
-                {data?.workspace.logoUrl ? <img src={data.workspace.logoUrl} alt="" className="size-6 rounded-md object-cover" /> : <Logo />}
-                <span className={chain ? "hidden min-[360px]:inline" : "hidden sm:inline"}>{chain ? "Chain Support" : data?.workspace.name ?? "openheard"}</span>
+              <Link to="/" aria-label={chain ? "Chain Support home" : "Home"} className="flex min-h-11 min-w-11 items-center gap-2 whitespace-nowrap text-[15px] font-medium tracking-[-0.01em] text-foreground">
+                <WorkspaceLogo size={chain ? 28 : 24} />
+                <span className={chain ? (helpHome ? "inline" : "hidden min-[360px]:inline") : "hidden sm:inline"}>{chain ? <>Chain <span className="hidden text-muted-foreground min-[390px]:inline">Support</span></> : data?.workspace.name ?? "openheard"}</span>
               </Link>
               <span className="hidden h-4 w-px bg-input lg:block" aria-hidden />
               <nav aria-label="Main navigation" className="hidden h-full items-center gap-0.5 lg:flex">
@@ -63,7 +63,7 @@ export default function Header() {
                         active ? "text-foreground" : "text-faint hover:text-muted-foreground",
                       )}
                     >
-                      <span className={cn("size-[5px] rounded-full transition-colors duration-200", active ? (chain ? "bg-amber-700 dark:bg-amber-300" : "bg-link") : "bg-transparent group-hover/nav:bg-input")} />
+                      <span className={cn("size-[5px] rounded-full transition-colors duration-200", active ? "bg-link" : "bg-transparent group-hover/nav:bg-input")} />
                       {label}
                     </Link>
                   );
@@ -76,7 +76,7 @@ export default function Header() {
                   <button
                     type="button"
                     onClick={() => setMobileSearch(true)}
-                    className="inline-flex size-10 items-center justify-center rounded-md text-faint hover:bg-accent hover:text-foreground md:hidden"
+                    className="inline-flex size-11 items-center justify-center rounded-md text-faint hover:bg-accent hover:text-foreground md:hidden"
                     aria-label="Search feedback"
                   >
                     <MagnifyingGlassIcon className="size-[18px]" />
@@ -89,7 +89,7 @@ export default function Header() {
               <button
                 type="button"
                 onClick={() => setMenuOpen(!menuOpen)}
-                className="inline-flex size-10 items-center justify-center rounded-md text-faint hover:bg-accent hover:text-foreground lg:hidden"
+                className="inline-flex size-11 items-center justify-center rounded-md text-faint hover:bg-accent hover:text-foreground lg:hidden"
                 aria-label={menuOpen ? "Close menu" : "Open menu"}
                 aria-expanded={menuOpen}
               >
@@ -115,7 +115,7 @@ export default function Header() {
                     active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
                   )}
                 >
-                  <span className={cn("size-[5px] rounded-full", active ? (chain ? "bg-amber-700 dark:bg-amber-300" : "bg-link") : "bg-transparent")} />
+                  <span className={cn("size-[5px] rounded-full", active ? "bg-link" : "bg-transparent")} />
                   {label}
                 </Link>
               );

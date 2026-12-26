@@ -8,6 +8,7 @@ import Logo from "../components/logo";
 import { SignInDialog } from "../components/sign-in-dialog";
 
 import { getWorkspace } from "../functions/workspace";
+import { chainBuild } from "../lib/chain-brand";
 import { officialWidgetSrc } from "../lib/official-widget";
 import type { MissingWorkspace } from "../lib/session";
 import { brandForeground, themeScript, useVisitorTheme } from "../lib/visitor-theme";
@@ -26,10 +27,10 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
   head: ({ loaderData, matches }) => {
     // The widget runs inside other people's apps; it never loads our analytics.
     const embedded = matches.some((m) => (m.routeId as string) === "/widget");
-    const title = loaderData ? `${loaderData.workspace.name} · feedback` : "openheard";
+    const title = chainBuild ? "Chain Support" : loaderData ? `${loaderData.workspace.name} · feedback` : "openheard";
     const description = loaderData?.workspace.tagline ?? "Open source feedback board.";
     // A self-hoster's own share image; its size is theirs to know, so no hints.
-    const ogImage = loaderData?.ogImage;
+    const ogImage = loaderData?.ogImage || (chainBuild ? "https://chainpasswords.com/share.png" : null);
     const logo = loaderData?.workspace.logoUrl;
     return {
       meta: [
@@ -38,7 +39,7 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
         { title },
         { name: "description", content: description },
         { property: "og:type", content: "website" },
-        { property: "og:site_name", content: loaderData?.workspace.name ?? "openheard" },
+        { property: "og:site_name", content: chainBuild ? "Chain Support" : loaderData?.workspace.name ?? "openheard" },
         { property: "og:title", content: title },
         { property: "og:description", content: description },
         ...(ogImage
@@ -56,8 +57,8 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
       links: [
       { rel: "preload", href: geistLatinFont, as: "font", type: "font/woff2", crossOrigin: "anonymous" },
       { rel: "stylesheet", href: appCss },
-      // The workspace logo is the tab icon once one is set.
-      logo ? { rel: "icon", href: logo } : { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
+      chainBuild ? { rel: "icon", type: "image/png", sizes: "64x64", href: "/favicon.png" }
+        : logo ? { rel: "icon", href: logo } : { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
       { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
     ],
     // Analytics only when a client id is set at build time, so self-hosters send nothing by default.
@@ -74,7 +75,7 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
   component: RootDocument,
   notFoundComponent: ({ data }) => {
     const missing = data as MissingWorkspace | undefined;
-    if (missing?.missingWorkspace) return <NoBoard {...missing} />;
+    if (!chainBuild && missing?.missingWorkspace) return <NoBoard {...missing} />;
     return (
       <main className="mx-auto max-w-3xl px-8 py-24 text-center">
         <h1 className="text-xl font-semibold">Nothing here</h1>
@@ -121,9 +122,9 @@ function RootDocument() {
   const admin = pathname.startsWith("/dashboard");
   // /landing previews the marketing page anywhere; on the cloud root domain
   // the marketing page is the home page.
-  const marketing = pathname === "/landing" || (!!data?.marketing && pathname === "/");
+  const marketing = !chainBuild && (pathname === "/landing" || (!!data?.marketing && pathname === "/"));
   // Our own feedback widget, added after hydration so it never blocks the page.
-  const feedbackWidget = data ? officialWidgetSrc({ marketing: !!data.marketing, rootDomain: data.rootDomain, pathname }) : null;
+  const feedbackWidget = data && !chainBuild ? officialWidgetSrc({ marketing: !!data.marketing, rootDomain: data.rootDomain, pathname }) : null;
   useEffect(() => {
     if (!feedbackWidget || document.getElementById("openheard-official-widget")) return;
     const script = document.createElement("script");
@@ -143,8 +144,9 @@ function RootDocument() {
   const workspaceTheme = data?.workspace.theme === "light" ? "light" : "dark";
   const visitor = useVisitorTheme(data?.workspace.id ?? "", workspaceTheme, visitorPage && !!data);
   const theme = widget ? (pathname === "/widget" && widgetTheme === "light" ? "" : "dark") : visitorPage ? (visitor.dark ? "dark" : "") : "dark";
-  // Workspace accent applies to the public board only; the dashboard keeps ours.
-  const accentColor = !admin ? data?.workspace.accent : null;
+  // Chain has separate light and dark gold tokens. Don't pin both to light gold.
+  const usePalette = chainBuild && (!data?.workspace.accent || data.workspace.accent.toLowerCase() === "#735819");
+  const accentColor = !admin && !usePalette ? data?.workspace.accent : null;
   const accent = accentColor
     ? ({ "--link": accentColor, "--ring": accentColor, "--link-foreground": brandForeground(accentColor) } as React.CSSProperties)
     : undefined;
@@ -168,7 +170,7 @@ function RootDocument() {
   return (
     // The head script may change the class before hydration, so React is
     // told not to flag the difference on <html>.
-    <html lang="en" className={theme} style={accent} data-brand={accentColor && visitorPage ? "" : undefined} suppressHydrationWarning>
+    <html lang="en" className={theme} style={accent} data-chain={chainBuild ? "" : undefined} data-brand={accentColor && visitorPage ? "" : undefined} suppressHydrationWarning>
       <head>
         {visitorPage ? <script dangerouslySetInnerHTML={{ __html: themeScript(data.workspace.id, workspaceTheme) }} /> : null}
         <HeadContent />

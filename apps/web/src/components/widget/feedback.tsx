@@ -7,6 +7,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 
 import { Avatar, StatusChip } from "@/components/bits";
+import { PublicPostNotice, postDetails } from "@/components/public-post-notice";
 import { VoteButton } from "@/components/vote-button";
 import { createPost, getPost, listPosts, searchPosts } from "@/functions/posts";
 import { findStatus } from "@/lib/status";
@@ -46,24 +47,25 @@ export function FeedbackList() {
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search ideas"
-            aria-label="Search ideas"
+            placeholder="Search posts"
+            aria-label="Search posts"
             className="min-w-0 flex-1 bg-transparent text-[13px] text-foreground outline-none placeholder:text-faint"
           />
         </label>
-        <Button arrow onClick={() => requireSignIn(compose)}>
-          Post idea
+        <Button className="brand-cta" arrow onClick={() => requireSignIn(compose)}>
+          New post
         </Button>
       </div>
 
+      <div className="px-4 py-2"><PublicPostNotice /></div>
       {error ? (
         <Failed message={error} retry={reload} />
       ) : loading && !data ? (
         <RowsSkeleton />
       ) : data && data.posts.length === 0 ? (
         <div className="flex flex-col items-center gap-1.5 px-8 py-16 text-center">
-          <p className="text-[14px] font-semibold">{query ? "Nothing matches" : "No ideas yet"}</p>
-          <p className="text-[13px] text-muted-foreground">{query ? "Post it, and others can vote on it." : "Be the first to say what would make this better."}</p>
+          <p className="text-[14px] font-semibold">{query ? "Nothing matches" : "No posts yet"}</p>
+          <p className="text-[13px] text-muted-foreground">{query ? "Try another search or start a post." : "Report a bug, ask a question or suggest a change."}</p>
         </div>
       ) : (
         <ol role="list" className="mx-2 flex flex-col">
@@ -127,7 +129,7 @@ export function PostDetail({ id }: { id: number }) {
           <Skeleton className="h-3 w-2/3" />
         </div>
       ) : !post ? (
-        <div className="px-8 py-16 text-center text-[13px] text-muted-foreground">This idea is not public yet.</div>
+        <div className="px-8 py-16 text-center text-[13px] text-muted-foreground">This post is not public yet.</div>
       ) : (
         <>
           <article className="flex flex-col gap-3 px-5 pt-4 pb-6">
@@ -248,7 +250,7 @@ export function Composer() {
       <div className="flex flex-col">
         <BackBar onBack={back} />
         <div className="flex flex-col items-center gap-1.5 px-8 py-16 text-center">
-          <p className="text-[14px] font-semibold">Your idea was not posted</p>
+          <p className="text-[14px] font-semibold">Could not submit your post</p>
           <p className="text-[13px] text-muted-foreground">{failed}</p>
           <Button variant="secondary" size="sm" className="mt-3" onClick={() => setFailed("")}>
             Try again
@@ -282,6 +284,7 @@ export function Composer() {
         </div>
       ) : null}
       <div className="flex flex-col gap-2 px-5 pt-4">
+        <PublicPostNotice composing />
         <input
           ref={titleRef}
           value={title}
@@ -293,7 +296,7 @@ export function Composer() {
             }
           }}
           maxLength={140}
-          placeholder="What would make this better?"
+          placeholder="Post title"
           aria-label="Title"
           className="w-full bg-transparent text-[18px] font-semibold tracking-[-0.02em] text-foreground outline-none placeholder:text-faint"
         />
@@ -306,7 +309,7 @@ export function Composer() {
           }}
           rows={5}
           maxLength={5000}
-          placeholder="What are you trying to do? Any workaround you use today?"
+          placeholder={postDetails(boardId)}
           aria-label="Details"
           className="w-full resize-none bg-transparent text-[14px]/[1.55] text-muted-foreground outline-none placeholder:text-faint"
         />
@@ -332,8 +335,8 @@ export function Composer() {
       {hint ? <p role="alert" className="px-5 pt-1 text-[13px] text-red-400">{hint}</p> : null}
       <div className="flex items-center justify-between gap-3 px-5 pt-3 pb-5">
         <span className="truncate text-xs text-faint">Posting as {me?.name ?? "you"}</span>
-        <Button type="submit" arrow disabled={busy}>
-          {busy ? "Posting…" : "Post idea"}
+        <Button className="brand-cta" type="submit" arrow disabled={busy}>
+          {busy ? "Posting…" : root.workspace.requireApproval ? "Send for review" : "Publish post"}
         </Button>
       </div>
     </form>
@@ -377,9 +380,9 @@ export function Sent({ post }: { post: SentPost }) {
         </motion.span>
       </div>
       <div className="flex flex-col gap-1.5">
-        <h2 className="text-[20px] font-semibold tracking-[-0.02em]">{post.pending ? "Idea sent" : "Idea posted"}</h2>
+        <h2 className="text-[20px] font-semibold tracking-[-0.02em]">{post.pending ? "Sent for review" : "Post published"}</h2>
         <p className="max-w-[280px] text-[13px]/5 text-muted-foreground">
-          {post.pending ? "The team reviews new ideas before they show up on the board." : "Your vote is already on it. Others can find it and add theirs."}
+          {post.pending ? "Your post will appear on the public board if a moderator approves it." : "Your vote is already on it. Others can find it and add theirs."}
         </p>
       </div>
       <div className="flex w-full items-center gap-3 rounded-xl border bg-card py-3 pr-3 pl-4 text-left">
@@ -391,7 +394,7 @@ export function Sent({ post }: { post: SentPost }) {
       </div>
       <div className="flex gap-2">
         <Button variant="secondary" onClick={back}>
-          Back to ideas
+          Back to posts
         </Button>
         <Button onClick={() => openPost(post.id)}>View post</Button>
       </div>
@@ -403,7 +406,7 @@ export function BackBar({ onBack, right }: { onBack: () => void; right?: React.R
   return (
     <div className="flex h-11 shrink-0 items-center justify-between gap-3 border-b px-3 pr-5">
       <button type="button" onClick={onBack} className="inline-flex h-8 items-center gap-1.5 rounded-md px-1.5 text-[13px] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60">
-        <ArrowLeftIcon className="size-3.5" /> Back to ideas
+        <ArrowLeftIcon className="size-3.5" /> Back to posts
       </button>
       {right}
     </div>

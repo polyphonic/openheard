@@ -59,9 +59,8 @@ function RoadmapPage() {
         <p className="text-sm text-muted-foreground">
           Nothing planned yet.{" "}
           <Link to="/feedback" className="text-link hover:underline">
-            Post an idea and vote
-          </Link>{" "}
-          on the ones you want.
+            Suggest a change or vote on feedback.
+          </Link>
         </p>
       ) : null}
 

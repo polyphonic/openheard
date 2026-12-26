@@ -5,12 +5,15 @@ import { createFileRoute, useHydrated, useLoaderData } from "@tanstack/react-rou
 import { AnimatePresence, motion, useAnimationControls, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { WorkspaceLogo } from "@/components/logo";
+import { SourceLink } from "@/components/help/portal-links";
 import { WidgetContext, toParent, useLoad, type FeedbackView, type WidgetCtx, type WidgetTab } from "@/components/widget/context";
 import { Composer, FeedbackList, PostDetail, Sent } from "@/components/widget/feedback";
 import { parseLook, useWidgetLook, type WidgetLook } from "@/components/widget/look";
 import { ChangelogTab, RoadmapTab } from "@/components/widget/tabs";
 import { listChangelog } from "@/functions/changelog";
 import { disconnectWidget, widgetUser } from "@/functions/widget";
+import { chainBuild } from "@/lib/chain-brand";
 import type { SessionUser } from "@/lib/session";
 import { MSG, getWidgetToken, newNonce, sessionFromMessage, setWidgetToken, widgetTokenHeaders, type SignInFlow } from "@/lib/widget-auth";
 
@@ -228,14 +231,14 @@ function Widget() {
         className="relative flex h-dvh flex-col overflow-hidden bg-background text-foreground"
       >
         <header className="flex h-14 shrink-0 items-center gap-2 pr-2 pl-4">
-          {ws.logoUrl ? (
-            <img src={ws.logoUrl} alt="" className="size-[26px] rounded-lg border object-cover" />
+          {chainBuild || ws.logoUrl ? (
+            <WorkspaceLogo size={28} />
           ) : (
             <span aria-hidden className="grid size-[26px] place-items-center rounded-lg border bg-card text-[13px] font-semibold lowercase">
               {ws.name.slice(0, 1)}
             </span>
           )}
-          <span className="min-w-0 flex-1 truncate text-[15px] font-semibold tracking-[-0.01em]">{ws.name} feedback</span>
+          <span className="min-w-0 flex-1 truncate text-[15px] font-medium tracking-[-0.01em]">{chainBuild ? "Chain Support" : `${ws.name} feedback`}</span>
           <a href="/feedback" target="_blank" rel="noopener" title="Open the full board" aria-label="Open the full board" className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
             <ArrowsOutSimpleIcon className="size-4" />
           </a>
@@ -299,9 +302,9 @@ function Widget() {
           </AnimatePresence>
         </div>
 
-        {ws.poweredBy || token ? (
+        {chainBuild || ws.poweredBy || token ? (
           <footer className="relative flex h-11 shrink-0 items-center justify-center border-t px-4 text-xs text-faint">
-            {ws.poweredBy ? (
+            {chainBuild ? <SourceLink embedded className="mr-auto min-h-11 font-medium text-muted-foreground" /> : ws.poweredBy ? (
               <a href="https://openheard.com" target="_blank" rel="noopener" className="transition-colors hover:text-muted-foreground">
                 Powered by <span className="text-foreground">openheard</span>
               </a>

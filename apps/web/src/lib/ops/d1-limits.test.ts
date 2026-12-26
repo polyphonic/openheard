@@ -9,13 +9,15 @@ import { eq } from "drizzle-orm";
 import { readFileSync, readdirSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@openheard/env/server", () => ({ env: { BETTER_AUTH_SECRET: "test-secret-not-a-real-one-32chars", ROOT_DOMAIN: "localhost" } }));
+const publication = vi.hoisted(() => ({ SUPPORT_STAGE: "", SUPPORT_PUBLISHER_EMAIL: "" }));
+vi.mock("@openheard/env/server", () => ({ env: Object.assign(publication, { BETTER_AUTH_SECRET: "test-secret-not-a-real-one-32chars", ROOT_DOMAIN: "localhost" }) }));
 vi.mock("@openheard/db", async () => ({ ...(await import("@openheard/db/schema/index")), createDb: () => db }));
 vi.mock("@/lib/email", () => ({ sendInviteEmail: vi.fn(async () => ({ ok: true })), sendEmail: vi.fn(async () => ({ ok: true })) }));
 const background = vi.hoisted(() => vi.fn(async (_name: string, _fn: () => Promise<void>) => undefined));
 vi.mock("@/lib/notify", async (orig) => ({ ...(await orig<object>()), inBackground: background }));
 
-import { saveChangelog } from "./content";
+import { saveChangelog, saveHelpArticle } from "./content";
+import { postAuthorId } from "./publisher";
 import type { OpCtx } from "./context";
 import { mergePosts } from "./posts";
 import { Route } from "@/routes/api/v1/$";
@@ -47,6 +49,8 @@ const ctx = (ws = "acme"): OpCtx => ({ db, workspace: { id: ws, name: ws } as Op
 const ids = (n: number, from = 100) => Array.from({ length: n }, (_, i) => from + i);
 
 beforeEach(async () => {
+  publication.SUPPORT_STAGE = "";
+  publication.SUPPORT_PUBLISHER_EMAIL = "";
   background.mockClear();
   await freshDb();
   await db.insert(schema.user).values({ ...ann, emailVerified: true });
@@ -57,6 +61,44 @@ beforeEach(async () => {
     await db.insert(schema.board).values({ id: `${ws}-features`, workspaceId: ws, name: "Feature requests" });
   }
   for (const id of ids(50)) await db.insert(schema.post).values({ id, workspaceId: "acme", boardId: "acme-features", title: `Post ${id}` });
+});
+
+describe("official publication", () => {
+  const publisher = { id: "studio", email: "publisher@example.com", name: "Studio" };
+  const admin = { ...ann, role: "admin" };
+
+  beforeEach(async () => {
+    publication.SUPPORT_STAGE = "production";
+    publication.SUPPORT_PUBLISHER_EMAIL = publisher.email;
+    await db.insert(schema.user).values({ ...publisher, emailVerified: true });
+    await db.insert(schema.membership).values({ workspaceId: "acme", userId: publisher.id, role: "admin" });
+    await db.insert(schema.account).values({ id: "social", userId: publisher.id, providerId: "google", issuer: "google", accountId: "example" });
+  });
+
+  it("shares the team byline without changing the actor, member or preview identity", async () => {
+    const article = await saveHelpArticle(ctx(), { title: "Help guide", publish: false });
+    await saveHelpArticle(ctx(), { id: article.id, title: "Help guide", publish: true });
+    const entry = await saveChangelog(ctx(), { title: "Team release", publish: false });
+    await saveChangelog(ctx(), { id: entry.id, title: "Team release", postIds: [100], publish: true });
+    expect((await db.select().from(schema.helpArticle))[0]?.authorId).toBe(publisher.id);
+    expect((await db.select().from(schema.changelogEntry))[0]?.authorId).toBe(publisher.id);
+    expect((await db.select().from(schema.activity))[0]?.actorId).toBe(ann.id);
+    expect(await postAuthorId(db, "acme", admin)).toBe(publisher.id);
+    expect(await postAuthorId(db, "acme", { ...admin, role: "member" })).toBe(ann.id);
+    publication.SUPPORT_STAGE = "preview";
+    expect(await postAuthorId(db, "acme", admin)).toBe(ann.id);
+  });
+
+  it("refuses a missing, cross-workspace or unverified publisher without blocking members", async () => {
+    await expect(postAuthorId(db, "beta", admin)).rejects.toThrow(/publisher/);
+    await db.update(schema.user).set({ emailVerified: false }).where(eq(schema.user.id, publisher.id));
+    await expect(saveChangelog(ctx(), { title: "Team release", publish: true })).rejects.toThrow(/publisher/);
+    publication.SUPPORT_PUBLISHER_EMAIL = "absent@example.com";
+    await expect(saveHelpArticle(ctx(), { title: "Help guide", publish: true })).rejects.toThrow(/publisher/);
+    expect(await postAuthorId(db, "acme", { ...admin, role: "member" })).toBe(ann.id);
+    expect(await db.select().from(schema.changelogEntry)).toHaveLength(0);
+    expect(await db.select().from(schema.helpArticle)).toHaveLength(0);
+  });
 });
 
 describe("publishing a changelog", () => {
