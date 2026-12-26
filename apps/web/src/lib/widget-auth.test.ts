@@ -227,7 +227,7 @@ describe("who may frame the widget", () => {
     h.db = await freshDb();
     await seed(h.db);
     for (const [host, site] of [
-      ["support-preview.chainpasswords.com", "https://dev.chainpasswords.com"],
+      ["dev.support.chainpasswords.com", "https://dev.chainpasswords.com"],
       ["support.chainpasswords.com", "https://chainpasswords.com"],
     ] as const) {
       const widget = new Request(`https://${host}/widget?tab=feedback`, { headers: { host } });

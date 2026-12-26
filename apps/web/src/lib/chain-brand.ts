@@ -3,7 +3,7 @@
 export const chainBuild = import.meta.env.MODE === "chain-production" || import.meta.env.MODE === "chain-preview";
 export const chainMark = "/chain/link-gold.svg";
 export const chainOrigin = import.meta.env.MODE === "chain-preview"
-  ? "https://support-preview.chainpasswords.com" : "https://support.chainpasswords.com";
+  ? "https://dev.support.chainpasswords.com" : "https://support.chainpasswords.com";
 
 export function pageTitle(label: string, fallback = label) {
   return chainBuild ? `Chain Support · ${label}` : fallback;

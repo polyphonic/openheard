@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { copyFile, mkdir, mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
+import { appendFile, copyFile, mkdir, mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -64,7 +64,9 @@ export async function build(config, mode, target) {
     !marketingAssets.test(path.replace(/^\//, "")) &&
     !path.split("/").some((component) => component.startsWith(".")) && !path.endsWith(".map"),
   });
-  await writeRootConfig({ root, buildContext: { mode: mode, isPreview: false } });
+  const isPreview = mode === "chain-preview";
+  assert.ok(isPreview || mode === "chain-production");
+  await writeRootConfig({ root, buildContext: { mode, isPreview } });
   await writeWorkerConfig({ root, config, manifest: {
     type: "complete", mainModule: "worker.mjs", modules: {
       "worker.mjs": { type: "esm" }, "target.mjs": { type: "esm" }, "server.js": { type: "esm" },
@@ -81,7 +83,14 @@ export async function build(config, mode, target) {
   assert.equal(manifest.mainModule, "worker.mjs");
   // Never run the CLI without --dry-run here. No auth/home is inherited; even an
   // unexpected Cloudflare API request is pointed at a closed loopback endpoint.
-  run(join(kit, "node_modules/.bin/cf"), ["deploy", "--dry-run", "--prebuilt", "--worker", config.name, "--mode", mode, "--provision=false"], root);
+  const command = isPreview
+    ? ["previews", "deploy", "--preview-name", "development"]
+    : ["deploy", "--provision=false"];
+  run(join(kit, "node_modules/.bin/cf"), [...command, "--dry-run", "--prebuilt", "--worker", config.name, "--mode", mode], root);
 
+  if (process.env.GITHUB_ACTIONS === "true" && process.env.GITHUB_OUTPUT) {
+    assert.doesNotMatch(root, /[\r\n]/);
+    await appendFile(process.env.GITHUB_OUTPUT, `root=${root}\n`);
+  }
   return { Miniflare, built, root, repo, revision };
 }

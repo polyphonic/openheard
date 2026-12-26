@@ -7,14 +7,20 @@ export async function smoke({ Miniflare, built, origin, repo, revision, producti
   const { config: { manifest, ...config }, bundleDir, assetsDir } = built;
   const env = config.env;
   const site = production ? "https://chainpasswords.com" : "https://dev.chainpasswords.com";
+  assert.equal(config.name, "chain-support");
+  assert.equal(config.domains, undefined);
+  assert.equal(config.workersDev, false);
+  assert.equal(config.previewUrls, false);
   if (production) {
-    assert.equal(config.name, "chain-support");
-    assert.equal(config.domains, undefined);
     assert.equal(env.CF_ACCESS_AUD, undefined);
     assert.equal(env.CF_ACCESS_TEAM_DOMAIN, undefined);
     assert.deepEqual(env.GOOGLE_CLIENT_ID, { type: "secret" });
     assert.deepEqual(env.GOOGLE_CLIENT_SECRET, { type: "secret" });
   } else {
+    assert.equal(origin, "https://dev.support.chainpasswords.com");
+    assert.equal(env.DB.name, "chain-support-preview");
+    assert.equal(env.UPLOADS.name, "polyphonic-chain-support-preview");
+    assert.equal(env.GOOGLE_CLIENT_SECRET, undefined);
     assert.deepEqual(env.CF_ACCESS_AUD, { type: "secret" });
     assert.equal(env.CF_ACCESS_TEAM_DOMAIN.value, "polyphonic.cloudflareaccess.com");
   }

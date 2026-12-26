@@ -1,14 +1,13 @@
 import assert from "node:assert/strict";
 import { build } from "./build.mjs";
-import { HOST, ORIGIN } from "./target.mjs";
+import { ORIGIN } from "./target.mjs";
 
 const config = {
-  name: "chain-support-preview",
+  name: "chain-support",
   compatibilityDate: "2026-08-01",
   compatibilityFlags: ["nodejs_compat"],
   workersDev: false,
   previewUrls: false,
-  domains: [HOST],
   assets: { runWorkerFirst: true, htmlHandling: "none", notFoundHandling: "none" },
   env: {
     DB: { type: "d1", name: "chain-support-preview", id: "baa8eb2b-caf3-490d-9779-6a2d45042cad" },

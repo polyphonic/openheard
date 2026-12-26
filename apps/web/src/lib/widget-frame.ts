@@ -10,7 +10,7 @@ export async function frameAncestorsFor(request: Request): Promise<string> {
     // Chain has one trusted parent per deployment, even on a new workspace.
     // Keep the settings preview on the board itself. Never allow a sibling environment.
     const { hostname } = new URL(request.url);
-    if (hostname === "support-preview.chainpasswords.com") return frameAncestors("https://dev.chainpasswords.com");
+    if (hostname === "dev.support.chainpasswords.com") return frameAncestors("https://dev.chainpasswords.com");
     if (hostname === "support.chainpasswords.com") return frameAncestors("https://chainpasswords.com");
     return frameAncestors(workspace?.widgetOrigins);
   } catch {
