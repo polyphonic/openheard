@@ -2,4 +2,17 @@
 // named "default" on another OpenHeard installation isn't a Chain deployment.
 export const chainBuild = import.meta.env.MODE === "chain-production" || import.meta.env.MODE === "chain-preview";
 export const chainMark = "/chain/link-gold.svg";
-export const dashboardBrand = chainBuild ? "Chain Support" : "openheard";
+
+export function pageTitle(label: string, fallback = label) {
+  return chainBuild ? `Chain Support - ${label}` : fallback;
+}
+
+// The router uses the same head on direct requests and in-app navigation.
+export function pageTitleMeta(label: string, fallback = label) {
+  const title = pageTitle(label, fallback);
+  return [
+    { title },
+    { property: "og:title", content: chainBuild ? title : label },
+    ...(chainBuild ? [{ name: "twitter:title", content: title }] : []),
+  ];
+}

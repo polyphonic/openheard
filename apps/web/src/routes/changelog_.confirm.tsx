@@ -3,10 +3,11 @@ import { useEffect, useState } from "react";
 
 import { EmailLinkPage } from "@/components/email-link-page";
 import { confirmChangelog } from "@/functions/notifications";
+import { pageTitle } from "@/lib/chain-brand";
 
 export const Route = createFileRoute("/changelog_/confirm")({
   validateSearch: (s: Record<string, unknown>) => ({ t: typeof s.t === "string" ? s.t : "" }),
-  head: () => ({ meta: [{ title: "Confirm subscription" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: pageTitle("Confirm subscription") }, { name: "robots", content: "noindex" }] }),
   component: ConfirmPage,
 });
 

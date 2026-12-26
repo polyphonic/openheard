@@ -7,9 +7,10 @@ import { Row, SectionHead } from "@/components/admin/panel";
 import { Avatar } from "@/components/bits";
 import { saveProfile } from "@/functions/settings";
 import { PageHead } from "@/routes/dashboard/settings";
+import { pageTitle } from "@/lib/chain-brand";
 
 export const Route = createFileRoute("/dashboard/settings/profile")({
-  head: () => ({ meta: [{ title: "Profile · settings" }] }),
+  head: () => ({ meta: [{ title: pageTitle("Profile", "Profile · settings") }] }),
   component: Profile,
 });
 

@@ -6,14 +6,14 @@ import { toast } from "sonner";
 
 import { Row, SectionHead } from "@/components/admin/panel";
 import { WorkspaceLogo } from "@/components/logo";
-import { chainBuild } from "@/lib/chain-brand";
+import { chainBuild, pageTitle } from "@/lib/chain-brand";
 import { applyBrand, matchBrand } from "@/functions/brand";
 import { saveWorkspace } from "@/functions/settings";
 import { PageHead } from "@/routes/dashboard/settings";
 import { cn } from "@openheard/ui/lib/utils";
 
 export const Route = createFileRoute("/dashboard/settings/branding")({
-  head: () => ({ meta: [{ title: "Branding · settings" }] }),
+  head: () => ({ meta: [{ title: pageTitle("Branding", "Branding · settings") }] }),
   component: Branding,
 });
 

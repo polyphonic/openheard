@@ -6,12 +6,13 @@ import { toast } from "sonner";
 
 import { Row, SectionHead } from "@/components/admin/panel";
 import { exportPosts, importPosts } from "@/functions/settings";
+import { pageTitle } from "@/lib/chain-brand";
 import { parseCsv, toImportRows } from "@/lib/csv";
 import type { ImportRow } from "@/lib/csv";
 import { PageHead } from "@/routes/dashboard/settings";
 
 export const Route = createFileRoute("/dashboard/settings/export")({
-  head: () => ({ meta: [{ title: "Export · settings" }] }),
+  head: () => ({ meta: [{ title: pageTitle("Export", "Export · settings") }] }),
   component: Export,
 });
 

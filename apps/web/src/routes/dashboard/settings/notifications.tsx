@@ -7,10 +7,11 @@ import { Row, SectionHead, Toggle } from "@/components/admin/panel";
 import { getEmailPrefs, saveEmailPrefs } from "@/functions/notifications";
 import { getNotificationPrefs, saveNotificationPrefs } from "@/functions/settings";
 import { PageHead } from "@/routes/dashboard/settings";
+import { pageTitle } from "@/lib/chain-brand";
 
 export const Route = createFileRoute("/dashboard/settings/notifications")({
   loader: async () => ({ team: await getNotificationPrefs(), email: await getEmailPrefs() }),
-  head: () => ({ meta: [{ title: "Notifications · settings" }] }),
+  head: () => ({ meta: [{ title: pageTitle("Notifications", "Notifications · settings") }] }),
   component: Notifications,
 });
 

@@ -8,6 +8,7 @@ import { SectionHead } from "@/components/admin/panel";
 import { Avatar } from "@/components/bits";
 import { listMembers, setRole } from "@/functions/admin";
 import { createInvite, listInvites, removeMember, revokeInvite } from "@/functions/invites";
+import { pageTitle } from "@/lib/chain-brand";
 import { since } from "@/lib/time";
 import { PageHead } from "@/routes/dashboard/settings";
 import { useState } from "react";
@@ -17,7 +18,7 @@ export const Route = createFileRoute("/dashboard/settings/team")({
     const [members, invites] = await Promise.all([listMembers(), listInvites()]);
     return { members, invites };
   },
-  head: () => ({ meta: [{ title: "Team · settings" }] }),
+  head: () => ({ meta: [{ title: pageTitle("Team", "Team · settings") }] }),
   component: Team,
 });
 

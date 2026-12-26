@@ -5,6 +5,7 @@ import { HelpIconBox } from "@/components/help/bits";
 import { CollectionNav, HelpLayout, MobileNav, StillStuck } from "@/components/help/layout";
 import { ErrorState, HelpArticleSkeleton } from "@/components/states";
 import { getHelpCollection } from "@/functions/help";
+import { pageTitleMeta } from "@/lib/chain-brand";
 
 export const Route = createFileRoute("/help/collections/$slug")({
   loader: async ({ params }) => {
@@ -18,9 +19,8 @@ export const Route = createFileRoute("/help/collections/$slug")({
     const desc = description ?? `Help articles about ${title.toLowerCase()}.`;
     return {
       meta: [
-        { title: `${title} · Help center` },
+        ...pageTitleMeta(title, `${title} · Help center`),
         { name: "description", content: desc },
-        { property: "og:title", content: title },
         { property: "og:description", content: desc },
         { property: "og:type", content: "website" },
         { name: "twitter:card", content: "summary" },

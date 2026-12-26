@@ -3,10 +3,11 @@ import { useEffect, useState } from "react";
 
 import { EmailLinkPage } from "@/components/email-link-page";
 import { unsubscribe } from "@/functions/notifications";
+import { pageTitle } from "@/lib/chain-brand";
 
 export const Route = createFileRoute("/unsubscribe")({
   validateSearch: (s: Record<string, unknown>) => ({ t: typeof s.t === "string" ? s.t : "" }),
-  head: () => ({ meta: [{ title: "Unsubscribe" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: pageTitle("Unsubscribe") }, { name: "robots", content: "noindex" }] }),
   component: UnsubscribePage,
 });
 

@@ -13,7 +13,7 @@ import { parseLook, useWidgetLook, type WidgetLook } from "@/components/widget/l
 import { ChangelogTab, RoadmapTab } from "@/components/widget/tabs";
 import { listChangelog } from "@/functions/changelog";
 import { disconnectWidget, widgetUser } from "@/functions/widget";
-import { chainBuild } from "@/lib/chain-brand";
+import { chainBuild, pageTitleMeta } from "@/lib/chain-brand";
 import type { SessionUser } from "@/lib/session";
 import { MSG, getWidgetToken, newNonce, sessionFromMessage, setWidgetToken, widgetTokenHeaders, type SignInFlow } from "@/lib/widget-auth";
 
@@ -29,9 +29,12 @@ export const Route = createFileRoute("/widget")({
     seen: Number(s.seen) > 0 ? Number(s.seen) : undefined,
     ...parseLook(s),
   }),
-  head: ({ matches }) => {
+  head: ({ matches, match }) => {
+    const tab = match.search.tab ?? "feedback";
+    const label = tab === "roadmap" ? "Roadmap" : tab === "changelog" ? "Changelog" : "Feedback";
     const root = matches[0]?.loaderData as { workspace?: { name: string } } | undefined;
-    return { meta: [{ title: root?.workspace ? `${root.workspace.name} · feedback` : "Feedback" }, { name: "robots", content: "noindex" }] };
+    const titles = chainBuild ? pageTitleMeta(label) : [{ title: root?.workspace ? `${root.workspace.name} · feedback` : "Feedback" }];
+    return { meta: [...titles, { name: "robots", content: "noindex" }] };
   },
   component: Widget,
 });

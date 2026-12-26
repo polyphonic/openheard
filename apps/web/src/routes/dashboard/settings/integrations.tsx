@@ -7,13 +7,14 @@ import { toast } from "sonner";
 
 import { SectionHead } from "@/components/admin/panel";
 import { deleteIntegration, listIntegrations, saveIntegration, testIntegration } from "@/functions/integrations";
+import { pageTitle } from "@/lib/chain-brand";
 import { EVENTS, EVENT_KEYS, type IntegrationEvent, type IntegrationKind, SIGNATURE_HEADER, checkIntegrationUrl } from "@/lib/integrations";
 import { since } from "@/lib/time";
 import { PageHead } from "@/routes/dashboard/settings";
 
 export const Route = createFileRoute("/dashboard/settings/integrations")({
   loader: () => listIntegrations(),
-  head: () => ({ meta: [{ title: "Integrations · settings" }] }),
+  head: () => ({ meta: [{ title: pageTitle("Integrations", "Integrations · settings") }] }),
   component: Integrations,
 });
 

@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { ClaudeLogo, CursorLogo, OpenAILogo } from "@/components/admin/agent-logos";
 import { SectionHead, Toggle } from "@/components/admin/panel";
 import { createApiKey, listApiKeys, revokeApiKey } from "@/functions/settings";
-import { chainBuild } from "@/lib/chain-brand";
+import { chainBuild, pageTitle } from "@/lib/chain-brand";
 import { since } from "@/lib/time";
 import { cn } from "@openheard/ui/lib/utils";
 import { PageHead } from "@/routes/dashboard/settings";
@@ -18,7 +18,7 @@ export const Route = createFileRoute("/dashboard/settings/api-keys")({
     if (chainBuild) throw redirect({ to: "/dashboard/settings/general" });
   },
   loader: () => listApiKeys(),
-  head: () => ({ meta: [{ title: "API keys · settings" }] }),
+  head: () => ({ meta: [{ title: pageTitle("API keys", "API keys · settings") }] }),
   component: ApiKeys,
 });
 

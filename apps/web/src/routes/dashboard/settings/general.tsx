@@ -6,9 +6,10 @@ import { toast } from "sonner";
 import { Row, SectionHead } from "@/components/admin/panel";
 import { saveWorkspace } from "@/functions/settings";
 import { PageHead } from "@/routes/dashboard/settings";
+import { pageTitle } from "@/lib/chain-brand";
 
 export const Route = createFileRoute("/dashboard/settings/general")({
-  head: () => ({ meta: [{ title: "General · settings" }] }),
+  head: () => ({ meta: [{ title: pageTitle("General", "General · settings") }] }),
   component: General,
 });
 

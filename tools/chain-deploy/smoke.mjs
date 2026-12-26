@@ -113,10 +113,26 @@ export async function smoke({ Miniflare, built, origin, repo, revision, producti
       assert.match(response.headers.get("content-type"), /^image\//);
       assert.deepEqual(Buffer.from(await response.arrayBuffer()), await readFile(join(repo, "apps/web/public/chain", name)));
     }
-    for (const path of [...(production ? ["/help/install-chain", "/help/report-a-problem"] : []), "/", "/contact", "/feedback", "/roadmap", "/changelog", "/widget?tab=feedback", "/widget?tab=roadmap"]) {
+    const titles = {
+      "/": "Chain Support",
+      "/help": "Chain Support - Help center",
+      "/contact": "Chain Support - Contact",
+      "/feedback": "Chain Support - Feedback",
+      "/roadmap": "Chain Support - Roadmap",
+      "/changelog": "Chain Support - Changelog",
+      "/widget?tab=feedback": "Chain Support - Feedback",
+      "/widget?tab=roadmap": "Chain Support - Roadmap",
+      ...(production ? {
+        "/help/install-chain": "Chain Support - Install the Chain CLI on Mac",
+        "/help/report-a-problem": "Chain Support - Report a problem privately",
+        "/help/collections/getting-started": "Chain Support - Getting started",
+      } : {}),
+    };
+    for (const [path, title] of Object.entries(titles)) {
       const response = await request(origin, path);
       assert.equal(response.status, 200, path);
       const html = await response.text();
+      assert.deepEqual(html.match(/<title>[^<]*<\/title>/g), [`<title>${title}</title>`], path);
       assert.match(html, /<html[^>]*data-chain/, path);
       assert.ok(html.includes('src="/chain/link-gold.svg"'), path);
       assert.ok(html.includes('href="/favicon.png"'), path);
@@ -142,6 +158,7 @@ export async function smoke({ Miniflare, built, origin, repo, revision, producti
     const page = await request(origin, "/login");
     const body = await page.text();
     assert.equal(page.status, 200, body.slice(0, 300));
+    assert.ok(body.includes("<title>Chain Support - Sign in</title>"));
     assert.ok(body.includes('src="/chain/link-gold.svg"'));
     assert.ok(body.includes('href="/apple-touch-icon.png"'));
     assert.ok(body.includes('href="/favicon.png"'));

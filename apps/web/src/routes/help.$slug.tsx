@@ -8,6 +8,7 @@ import { HelpLabel, Markdown } from "@/components/help/bits";
 import { CollectionNav, HelpLayout, MobileNav, StillStuck, Toc } from "@/components/help/layout";
 import { ErrorState, HelpArticleSkeleton } from "@/components/states";
 import { getHelpArticle, voteHelpArticle } from "@/functions/help";
+import { pageTitleMeta } from "@/lib/chain-brand";
 import { parseMarkdown, readingMinutes, tableOfContents } from "@/lib/help";
 import { longDate } from "@/lib/time";
 import { cn } from "@openheard/ui/lib/utils";
@@ -23,9 +24,8 @@ export const Route = createFileRoute("/help/$slug")({
     const { title, excerpt } = loaderData.article;
     return {
       meta: [
-        { title },
+        ...pageTitleMeta(title),
         { name: "description", content: excerpt },
-        { property: "og:title", content: title },
         { property: "og:description", content: excerpt },
         { property: "og:type", content: "article" },
         { name: "twitter:card", content: "summary" },

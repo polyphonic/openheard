@@ -8,9 +8,10 @@ import { toast } from "sonner";
 import { Row, SectionHead, Toggle } from "@/components/admin/panel";
 import { saveWorkspace } from "@/functions/settings";
 import { PageHead } from "@/routes/dashboard/settings";
+import { pageTitle } from "@/lib/chain-brand";
 
 export const Route = createFileRoute("/dashboard/settings/access")({
-  head: () => ({ meta: [{ title: "Access · settings" }] }),
+  head: () => ({ meta: [{ title: pageTitle("Access", "Access · settings") }] }),
   component: Access,
 });
 

@@ -8,9 +8,10 @@ import { SectionHead } from "@/components/admin/panel";
 import { deleteBoard, deleteTag, saveBoard, saveTag } from "@/functions/settings";
 import { PageHead } from "@/routes/dashboard/settings";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@openheard/ui/components/dropdown-menu";
+import { pageTitle } from "@/lib/chain-brand";
 
 export const Route = createFileRoute("/dashboard/settings/boards")({
-  head: () => ({ meta: [{ title: "Boards & tags · settings" }] }),
+  head: () => ({ meta: [{ title: pageTitle("Boards & tags", "Boards & tags · settings") }] }),
   component: Boards,
 });
 

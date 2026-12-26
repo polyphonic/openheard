@@ -20,6 +20,7 @@ import { toast } from "sonner";
 
 import { Row, SectionHead, Toggle } from "@/components/admin/panel";
 import { saveWidgetOrigins, saveWidgetSettings } from "@/functions/widget";
+import { pageTitle } from "@/lib/chain-brand";
 import { isDemo } from "@/lib/demo";
 import { parseEmbedOrigins } from "@/lib/widget-origins";
 import {
@@ -38,7 +39,7 @@ import { workspaceUrl } from "@/lib/workspace-url";
 import { PageHead } from "@/routes/dashboard/settings";
 
 export const Route = createFileRoute("/dashboard/settings/widget")({
-  head: () => ({ meta: [{ title: "Widget · settings" }] }),
+  head: () => ({ meta: [{ title: pageTitle("Widget", "Widget · settings") }] }),
   component: WidgetSettings,
 });
 

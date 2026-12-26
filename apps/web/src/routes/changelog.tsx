@@ -13,15 +13,14 @@ import { ChangelogSkeleton, ErrorState } from "@/components/states";
 import { deleteChangelog, listChangelog, saveChangelog } from "@/functions/changelog";
 import { subscribeChangelog } from "@/functions/notifications";
 import { searchPosts } from "@/functions/posts";
-import { chainBuild } from "@/lib/chain-brand";
+import { chainBuild, pageTitleMeta } from "@/lib/chain-brand";
 import { cn } from "@openheard/ui/lib/utils";
 
 export const Route = createFileRoute("/changelog")({
   loader: () => listChangelog(),
   head: () => ({
     meta: [
-      { title: "Changelog" },
-      { property: "og:title", content: "Changelog" },
+      ...pageTitleMeta("Changelog"),
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

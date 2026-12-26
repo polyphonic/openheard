@@ -5,6 +5,7 @@ import { SkeletonSwap } from "@/components/interior/skeleton-swap";
 import { ErrorState, RoadmapSkeleton } from "@/components/states";
 import { VoteButton } from "@/components/vote-button";
 import { getRoadmap } from "@/functions/posts";
+import { pageTitleMeta } from "@/lib/chain-brand";
 import { roadmapStatuses } from "@/lib/status";
 import { cn } from "@openheard/ui/lib/utils";
 
@@ -14,8 +15,7 @@ export const Route = createFileRoute("/roadmap")({
   loader: ({ deps }) => getRoadmap({ data: deps }),
   head: () => ({
     meta: [
-      { title: "Roadmap" },
-      { property: "og:title", content: "Roadmap" },
+      ...pageTitleMeta("Roadmap"),
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

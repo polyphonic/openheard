@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { WorkspaceLogo } from "@/components/logo";
 import { getUser } from "@/functions/get-user";
 import { connectWidget } from "@/functions/widget";
+import { pageTitle } from "@/lib/chain-brand";
 import { MSG } from "@/lib/widget-auth";
 
 const NONCE = /^[0-9a-f]{32}$/;
@@ -22,7 +23,7 @@ export const Route = createFileRoute("/widget_/connect")({
     const back = search.nonce ? `/widget/connect?nonce=${search.nonce}` : "/widget/connect";
     if (!user) throw redirect({ to: "/login", search: { redirect: back } });
   },
-  head: () => ({ meta: [{ title: "Signed in" }] }),
+  head: () => ({ meta: [{ title: pageTitle("Signed in") }] }),
   component: Connect,
 });
 

@@ -4,6 +4,7 @@ import { useCallback } from "react";
 import { HelpHome } from "@/components/help/home";
 import { HelpHomeSkeleton } from "@/components/states";
 import { getHelpCenter } from "@/functions/help";
+import { pageTitleMeta } from "@/lib/chain-brand";
 import { readHelpQuery } from "@/lib/portal-search";
 
 export const Route = createFileRoute("/help/")({
@@ -16,9 +17,8 @@ export const Route = createFileRoute("/help/")({
     const description = "Guides and answers from the team.";
     return {
       meta: [
-        { title },
+        ...pageTitleMeta(title),
         { name: "description", content: description },
-        { property: "og:title", content: title },
         { property: "og:description", content: description },
         { property: "og:type", content: "website" },
         { name: "twitter:card", content: "summary" },

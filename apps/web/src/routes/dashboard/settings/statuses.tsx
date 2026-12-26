@@ -9,13 +9,14 @@ import { toast } from "sonner";
 
 import { SectionHead, Toggle } from "@/components/admin/panel";
 import { deleteStatus, reorderStatuses, saveStatus } from "@/functions/statuses";
+import { pageTitle } from "@/lib/chain-brand";
 import { KIND_LABEL } from "@/lib/status";
 import type { StatusInfo } from "@/lib/status";
 import { PageHead } from "@/routes/dashboard/settings";
 import { cn } from "@openheard/ui/lib/utils";
 
 export const Route = createFileRoute("/dashboard/settings/statuses")({
-  head: () => ({ meta: [{ title: "Statuses · settings" }] }),
+  head: () => ({ meta: [{ title: pageTitle("Statuses", "Statuses · settings") }] }),
   component: Statuses,
 });
 

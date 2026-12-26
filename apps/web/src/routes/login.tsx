@@ -6,7 +6,7 @@ import { WorkspaceLogo } from "@/components/logo";
 import { myWorkspaces } from "@/functions/admin";
 import { getUser } from "@/functions/get-user";
 import { getWorkspace } from "@/functions/workspace";
-import { chainBuild } from "@/lib/chain-brand";
+import { chainBuild, pageTitleMeta } from "@/lib/chain-brand";
 import { workspaceUrl } from "@/lib/workspace-url";
 
 type Search = { redirect?: string };
@@ -26,7 +26,7 @@ export const Route = createFileRoute("/login")({
     if (own.length > 0) throw redirect({ href: workspaceUrl(own[own.length - 1]!.id, root.rootDomain, "/dashboard") });
     throw redirect({ to: "/new" });
   },
-  head: () => ({ meta: [{ title: chainBuild ? "Sign in · Chain Support" : "Sign in · feedback" }] }),
+  head: () => ({ meta: chainBuild ? pageTitleMeta("Sign in") : [{ title: "Sign in · feedback" }] }),
   component: LoginPage,
 });
 

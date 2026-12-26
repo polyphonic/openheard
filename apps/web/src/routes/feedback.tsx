@@ -11,6 +11,7 @@ import { RailItem, RailLabel, Shell } from "@/components/shell";
 import { FeedSkeleton } from "@/components/states";
 import { VoteButton } from "@/components/vote-button";
 import { listPosts } from "@/functions/posts";
+import { chainBuild, pageTitleMeta } from "@/lib/chain-brand";
 import { readFeedbackSearch, type FeedbackSearch } from "@/lib/portal-search";
 import { openSignIn, takeComposerRequest } from "@/lib/pending-action";
 import { roadmapStatuses } from "@/lib/status";
@@ -19,6 +20,7 @@ import { useKeyNav } from "@/lib/use-key-nav";
 import { cn } from "@openheard/ui/lib/utils";
 
 export const Route = createFileRoute("/feedback")({
+  head: () => chainBuild ? { meta: pageTitleMeta("Feedback") } : {},
   validateSearch: readFeedbackSearch,
   loaderDeps: ({ search }) => search,
   loader: async ({ deps, parentMatchPromise }) => {

@@ -6,9 +6,10 @@ import { Button } from "@openheard/ui/components/button";
 import { WorkspaceLogo } from "@/components/logo";
 import { getUser } from "@/functions/get-user";
 import { acceptInvite } from "@/functions/invites";
+import { pageTitle } from "@/lib/chain-brand";
 
 export const Route = createFileRoute("/join/$token")({
-  head: () => ({ meta: [{ title: "Accept invite · feedback" }] }),
+  head: () => ({ meta: [{ title: pageTitle("Accept invite", "Accept invite · feedback") }] }),
   beforeLoad: async ({ params }) => {
     const user = await getUser();
     if (!user) throw redirect({ to: "/login", search: { redirect: `/join/${params.token}` } });

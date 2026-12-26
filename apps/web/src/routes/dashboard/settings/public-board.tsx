@@ -7,11 +7,11 @@ import { toast } from "sonner";
 
 import { Row, SectionHead, Toggle } from "@/components/admin/panel";
 import { saveWorkspace } from "@/functions/settings";
-import { chainBuild } from "@/lib/chain-brand";
+import { chainBuild, pageTitle } from "@/lib/chain-brand";
 import { PageHead } from "@/routes/dashboard/settings";
 
 export const Route = createFileRoute("/dashboard/settings/public-board")({
-  head: () => ({ meta: [{ title: "Public board · settings" }] }),
+  head: () => ({ meta: [{ title: pageTitle("Public board", "Public board · settings") }] }),
   component: PublicBoard,
 });
 

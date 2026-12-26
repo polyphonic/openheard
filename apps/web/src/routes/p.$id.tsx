@@ -2,6 +2,7 @@ import { ArrowLeftIcon, ArrowsMergeIcon, PaperclipIcon } from "@phosphor-icons/r
 import { Link, createFileRoute, notFound, useLoaderData, useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { pageTitleMeta } from "@/lib/chain-brand";
 import { openSignIn } from "@/lib/pending-action";
 
 import { Button } from "@openheard/ui/components/button";
@@ -29,10 +30,9 @@ export const Route = createFileRoute("/p/$id")({
   },
   head: ({ loaderData }) => ({
     meta: [
-      { title: loaderData ? loaderData.title : "Post" },
+      ...pageTitleMeta(loaderData?.title ?? "Post"),
       ...(loaderData
         ? [
-            { property: "og:title", content: loaderData.title },
             { property: "og:description", content: loaderData.body ? loaderData.body.slice(0, 200) : `${loaderData.voteCount} votes` },
             { property: "og:type", content: "article" },
             { name: "twitter:card", content: "summary" },

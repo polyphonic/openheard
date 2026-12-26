@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { SectionHead } from "@/components/admin/panel";
 import { getBilling, openPortal, startCheckout } from "@/functions/billing";
+import { pageTitle } from "@/lib/chain-brand";
 import { PLANS } from "@/lib/plans";
 import { fullDate } from "@/lib/time";
 import { PageHead } from "@/routes/dashboard/settings";
@@ -14,7 +15,7 @@ import { cn } from "@openheard/ui/lib/utils";
 export const Route = createFileRoute("/dashboard/settings/billing")({
   validateSearch: (s: Record<string, unknown>) => ({ checkout: s.checkout === "success" ? ("success" as const) : undefined }),
   loader: () => getBilling(),
-  head: () => ({ meta: [{ title: "Billing · settings" }] }),
+  head: () => ({ meta: [{ title: pageTitle("Billing", "Billing · settings") }] }),
   component: Billing,
 });
 

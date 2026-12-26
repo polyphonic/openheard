@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { Button } from "@openheard/ui/components/button";
 import { WorkspaceLogo } from "@/components/logo";
+import { pageTitle } from "@/lib/chain-brand";
 import { authClient } from "@/lib/auth-client";
 
 const searchSchema = z.object({
@@ -14,7 +15,7 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute("/reset-password")({
   validateSearch: searchSchema,
-  head: () => ({ meta: [{ title: "Reset password · feedback" }] }),
+  head: () => ({ meta: [{ title: pageTitle("Reset password", "Reset password · feedback") }] }),
   component: ResetPasswordPage,
 });
 
