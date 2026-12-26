@@ -1,12 +1,16 @@
 import web from "./server.js";
 import { ORIGIN } from "./target.mjs";
 
-// Defense in depth: this is not an Access policy. Access must cover the entire
-// custom hostname at the edge. Run before assets so they cannot bypass the check.
+// Check the host before serving assets. Preview also requires Access at the edge.
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (url.origin !== ORIGIN) {
+    const live = ORIGIN === "https://support.chainpasswords.com";
+    const internal = /^\/(?:demo|start|new|welcome|api\/(?:v1|mcp|stripe|email-test))(?:\/|$)/i;
+    if (url.origin !== ORIGIN || (live && (internal.test(url.pathname) ||
+        env.SUPPORT_STAGE !== "production" || env.BETTER_AUTH_URL !== ORIGIN ||
+        !env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.BETTER_AUTH_SECRET ||
+        env.CF_ACCESS_AUD || env.CF_ACCESS_TEAM_DOMAIN))) {
       return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
     }
     if (request.method === "GET" || request.method === "HEAD") {

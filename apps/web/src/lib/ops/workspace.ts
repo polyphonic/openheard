@@ -50,6 +50,10 @@ export async function createWorkspace(
 ) {
   // The shared demo login must never own anything outside the demo.
   assertNotDemoIdentity(owner);
+  const { env } = await import("@openheard/env/server");
+  if ((env as unknown as { SUPPORT_STAGE?: string }).SUPPORT_STAGE === "production") {
+    throw new OpError("This support site has a single workspace");
+  }
   const name = data.name.trim();
   if (name.length < 2 || name.length > 60) throw new OpError("Name must be 2 to 60 characters");
   const [{ n: owned }] = await db.select({ n: count() }).from(membership).where(and(eq(membership.userId, owner.id), eq(membership.role, "admin"), ne(membership.workspaceId, "default")));

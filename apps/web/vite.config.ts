@@ -7,10 +7,10 @@ import { defineConfig, type UserConfig } from "vite";
 const local = process.env.OPENHEARD_LOCAL === "1";
 
 export default defineConfig(({ mode }): UserConfig => {
-  const chainPreview = mode === "chain-preview";
-  if (chainPreview && local) throw new Error("chain-preview must use Cloudflare bindings");
+  const chainWorker = mode === "chain-preview" || mode === "chain-production";
+  if (chainWorker && local) throw new Error("Chain must use Cloudflare bindings");
   return {
-    ...(chainPreview ? {
+    ...(chainWorker ? {
       envDir: false,
       define: { __CHAIN_SOURCE_REVISION__: JSON.stringify(process.env.CHAIN_SOURCE_REVISION ?? "") },
     } : {}),
@@ -43,7 +43,7 @@ export default defineConfig(({ mode }): UserConfig => {
         ? { "cloudflare:workers": fileURLToPath(new URL("../../packages/env/src/local.ts", import.meta.url)) }
         : {},
     },
-    ssr: chainPreview
+    ssr: chainWorker
       ? { noExternal: true, resolve: { conditions: ["workerd", "worker", "module", "node", "production"] } }
       : { external: ["@libsql/client", "libsql"] }, // native sqlite stays external in local mode
     environments: {

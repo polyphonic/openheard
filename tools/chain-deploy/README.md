@@ -1,6 +1,14 @@
-# Chain Support Worker: preview only
+# Chain Support Worker
 
-`preview` builds `chain-support-preview` for `https://support-preview.chainpasswords.com`. GitHub Actions have no release credentials or upload step; `deploy.yml` only dry-runs on `preview`. CI also checks `production`, but no production Worker, resources or deployment commands are configured. The maintainer must separately approve and set `production` as the GitHub default, protect both refs, and remove any old `main` release path. Disable upstream Alchemy/Workers Builds integrations and cancel queued provider deployments separately; changing this checkout does not change an already queued run.
+## Production
+
+Build from a clean signed revision. Keep the public fork and its AGPL source link accessible at that exact revision. Use the Node, Bun and isolated helper installation below. Provide `SUPPORT_DB_ID` and `SUPPORT_KV_ID` for the dedicated production resources and run `node tools/chain-deploy/production.mjs "$kit"`. This runs the isolated build, a dry run and local checks only. Use the checked-in database migrations and apply `tools/chain-portal/production.sql` once to an empty migrated database. Never copy preview rows or share buckets.
+
+For the first release, in the printed project root above `.cloudflare`, use `cf deploy --prebuilt --worker chain-support --mode chain-production --provision=false --secrets-file "$protected_input"` with the intended account. Supply only `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and a new random `BETTER_AUTH_SECRET` through a secure input. Preserve these secrets on redeploy. No Access assertion binding, mail sender, preview URLs or default hostname. Verify the version, IDs and private R2 before attaching only `support.chainpasswords.com`. Check Google login, member-only posting, review visibility and widget framing. Roll back to a verified version, or detach the new domain on first release. Never redirect customers to preview.
+
+## Preview only
+
+`preview` builds `chain-support-preview` for `https://support-preview.chainpasswords.com`. GitHub Actions have no release credentials or upload step; `deploy.yml` only dry-runs on `preview`. CI also checks `production`, but never uploads the production build. The maintainer must separately approve and set `production` as the GitHub default, protect both refs, and remove any old `main` release path. Disable upstream Alchemy/Workers Builds integrations and cancel queued provider deployments separately; changing this checkout does not change an already queued run.
 
 ## Local build (no Cloudflare credentials)
 

@@ -1,0 +1,69 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { copyFile, mkdir, mkdtemp, readdir, readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const here = fileURLToPath(new URL(".", import.meta.url));
+const repo = resolve(here, "../..");
+const web = join(repo, "apps/web");
+const revision = execFileSync("git", ["rev-parse", "--verify", "HEAD"], { cwd: repo, encoding: "utf8" }).trim();
+assert.match(revision, /^[0-9a-f]{40}$/);
+
+export async function build(config, mode, target) {
+  const kit = resolve(process.argv[2]);
+  const requireKit = createRequire(join(kit, "package.json"));
+  const sdkDir = join(kit, "node_modules/@cloudflare/build-output-utils");
+  const sdkPackage = JSON.parse(await readFile(join(sdkDir, "package.json"), "utf8"));
+  const { readBuildOutput, writeAssets, writeRootConfig, writeWorkerConfig } =
+    await import(pathToFileURL(join(sdkDir, sdkPackage.exports["."].import)).href);
+  const { Miniflare } = requireKit("miniflare");
+  const root = await mkdtemp(join(tmpdir(), `${config.name}-`));
+  const home = join(root, "home");
+  await mkdir(home);
+  const cleanEnv = {
+    CHAIN_SOURCE_REVISION: revision,
+    HOME: home,
+    PATH: "/usr/bin:/bin",
+    TMPDIR: root,
+    CI: "1",
+    NO_UPDATE_NOTIFIER: "1",
+    CLOUDFLARE_API_BASE_URL: "http://127.0.0.1:1/client/v4/",
+  };
+  const run = (entry, args, cwd) => execFileSync(process.execPath, [entry, ...args], {
+    cwd, env: cleanEnv, stdio: "inherit", timeout: 120_000,
+  });
+
+  const dist = join(root, "dist");
+  run(join(web, "node_modules/vite/bin/vite.js"), ["build", "--mode", mode, "--outDir", dist, "--emptyOutDir", "--logLevel", "warn"], web);
+  const server = join(dist, "server");
+  assert.deepEqual(await readdir(server), ["server.js"], "Expected one self-contained Vite SSR module");
+  const bundle = join(root, ".cloudflare/output/v1/workers/default/bundle");
+  await mkdir(bundle, { recursive: true });
+  await copyFile(join(server, "server.js"), join(bundle, "server.js"));
+  await copyFile(join(here, "worker.mjs"), join(bundle, "worker.mjs"));
+  await copyFile(join(here, target), join(bundle, "target.mjs"));
+  await writeAssets({ root, sourceDirectory: join(dist, "client"), filter: (path) =>
+    !path.split("/").some((component) => component.startsWith(".")) && !path.endsWith(".map"),
+  });
+  await writeRootConfig({ root, buildContext: { mode: mode, isPreview: false } });
+  await writeWorkerConfig({ root, config, manifest: {
+    type: "complete", mainModule: "worker.mjs", modules: {
+      "worker.mjs": { type: "esm" }, "target.mjs": { type: "esm" }, "server.js": { type: "esm" },
+    },
+  } });
+
+  const output = await readBuildOutput(root);
+  assert.deepEqual(Object.keys(output.workers), ["default"]);
+  const built = output.workers.default;
+  const { manifest, ...readConfig } = built.config;
+  assert.deepEqual(readConfig, config);
+  assert.equal(manifest.mainModule, "worker.mjs");
+  // Never run the CLI without --dry-run here. No auth/home is inherited; even an
+  // unexpected Cloudflare API request is pointed at a closed loopback endpoint.
+  run(join(kit, "node_modules/.bin/cf"), ["deploy", "--dry-run", "--prebuilt", "--worker", config.name, "--mode", mode, "--provision=false"], root);
+
+  return { Miniflare, built, root, repo, revision };
+}

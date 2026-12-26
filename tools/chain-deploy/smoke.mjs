@@ -3,11 +3,21 @@ import { generateKeyPairSync, sign } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 
-export async function smoke({ Miniflare, built, origin, repo, revision }) {
+export async function smoke({ Miniflare, built, origin, repo, revision, production = false }) {
   const { config: { manifest, ...config }, bundleDir, assetsDir } = built;
   const env = config.env;
-  assert.deepEqual(env.CF_ACCESS_AUD, { type: "secret" });
-  assert.equal(env.CF_ACCESS_TEAM_DOMAIN.value, "polyphonic.cloudflareaccess.com");
+  const site = production ? "https://chainpasswords.com" : "https://dev.chainpasswords.com";
+  if (production) {
+    assert.equal(config.name, "chain-support");
+    assert.equal(config.domains, undefined);
+    assert.equal(env.CF_ACCESS_AUD, undefined);
+    assert.equal(env.CF_ACCESS_TEAM_DOMAIN, undefined);
+    assert.deepEqual(env.GOOGLE_CLIENT_ID, { type: "secret" });
+    assert.deepEqual(env.GOOGLE_CLIENT_SECRET, { type: "secret" });
+  } else {
+    assert.deepEqual(env.CF_ACCESS_AUD, { type: "secret" });
+    assert.equal(env.CF_ACCESS_TEAM_DOMAIN.value, "polyphonic.cloudflareaccess.com");
+  }
   const team = "access.invalid";
   const audience = "local-support-preview";
   const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
@@ -33,8 +43,13 @@ export async function smoke({ Miniflare, built, origin, repo, revision }) {
         env: {
           ...env,
           BETTER_AUTH_SECRET: { type: "text", value: "local-smoke-only-not-a-deployment-secret" },
-          CF_ACCESS_TEAM_DOMAIN: { type: "text", value: team },
-          CF_ACCESS_AUD: { type: "text", value: audience },
+          ...(production ? {
+            GOOGLE_CLIENT_ID: { type: "text", value: "fixture" },
+            GOOGLE_CLIENT_SECRET: { type: "text", value: "fixture" },
+          } : {
+            CF_ACCESS_TEAM_DOMAIN: { type: "text", value: team },
+            CF_ACCESS_AUD: { type: "text", value: audience },
+          }),
         },
       },
       dev: { outboundService: { type: "fetcher", handler: request => {
@@ -52,9 +67,9 @@ export async function smoke({ Miniflare, built, origin, repo, revision }) {
       await db.batch(sql.split("--> statement-breakpoint").map((statement) => statement.trim()).filter(Boolean).map((statement) => db.prepare(statement)));
     }
     assert.equal(await db.prepare("SELECT 1 AS n").first("n"), 1);
-    const seed = await readFile(join(repo, "tools/chain-portal/preview.sql"), "utf8");
+    const seed = await readFile(join(repo, production ? "tools/chain-portal/production.sql" : "tools/chain-portal/preview.sql"), "utf8");
     await db.exec(seed.split("\n").filter(line => !line.trimStart().startsWith("--")).join(" "));
-    assert.equal(await db.prepare("SELECT count(*) AS n FROM help_article WHERE status='draft'").first("n"), 2);
+    assert.equal(await db.prepare("SELECT count(*) AS n FROM help_article WHERE status='draft'").first("n"), production ? 0 : 2);
     const kv = await app.getKVNamespace("CACHE");
     await kv.put("offline-smoke", "ok");
     assert.equal(await kv.get("offline-smoke"), "ok");
@@ -66,7 +81,7 @@ export async function smoke({ Miniflare, built, origin, repo, revision }) {
       assert.equal((await bindings[name].limit({ key: "offline-smoke" })).success, true);
     }
     for (const name of Object.keys(bindings)) assert.ok(name in env, `Unexpected application binding: ${name}`);
-    assert.equal(bindings.SUPPORT_STAGE, "preview");
+    assert.equal(bindings.SUPPORT_STAGE, production ? "production" : "preview");
     assert.equal(bindings.SUPPORT_MAIL_ENABLED, "false");
     assert.equal(bindings.BETTER_AUTH_URL, origin);
 
@@ -79,15 +94,15 @@ export async function smoke({ Miniflare, built, origin, repo, revision }) {
     const asset = await request(origin, "/favicon.svg");
     assert.equal(asset.status, 200);
     assert.match(await asset.text(), /<svg\b/);
-    for (const path of ["/", "/contact", "/feedback", "/roadmap", "/changelog", "/widget?tab=feedback", "/widget?tab=roadmap"]) {
+    for (const path of [...(production ? ["/help/install-chain", "/help/report-a-problem"] : []), "/", "/contact", "/feedback", "/roadmap", "/changelog", "/widget?tab=feedback", "/widget?tab=roadmap"]) {
       const response = await request(origin, path);
       assert.equal(response.status, 200, path);
       const html = await response.text();
-      assert.doesNotMatch(html, /report-a-problem|suggest-an-improvement/);
+      if (!production) assert.doesNotMatch(html, /report-a-problem|suggest-an-improvement/);
       if (path === "/") assert.ok(html.includes(`https://github.com/polyphonic/openheard/tree/${revision}`));
-      if (path === "/contact") assert.ok(html.includes("https://dev.chainpasswords.com/feedback"));
+      if (path === "/contact") assert.ok(html.includes(`${site}/feedback`));
       if (path.startsWith("/widget?")) {
-        assert.equal(response.headers.get("content-security-policy"), "frame-ancestors 'self' https://dev.chainpasswords.com");
+        assert.equal(response.headers.get("content-security-policy"), `frame-ancestors 'self' ${site}`);
         assert.equal(response.headers.has("x-frame-options"), false);
       } else {
         assert.equal(response.headers.get("x-frame-options"), "DENY");
@@ -108,16 +123,35 @@ export async function smoke({ Miniflare, built, origin, repo, revision }) {
     const deniedScript = await request("https://alternate.example", scriptPath);
     assert.equal(deniedScript.status, 404);
     assert.equal(await deniedScript.text(), "Not found");
-    for (const aud of ["other-application", audience]) {
-      const widget = await app.dispatchFetch(`${origin}/widget?tab=feedback`, {
-        headers: { "cf-access-jwt-assertion": identity(aud) }, redirect: "manual",
+    if (production) {
+      assert.match(body, /Continue with Google/);
+      const signIn = await app.dispatchFetch(`${origin}/api/auth/sign-in/social`, {
+        method: "POST", headers: { Origin: origin, "Content-Type": "application/json" },
+        body: JSON.stringify({ provider: "google", callbackURL: "/feedback", disableRedirect: true }),
       });
-      assert.equal(widget.status, 200);
-      await widget.text();
-      const { results } = await db.prepare("SELECT user.role AS account, membership.role AS workspace FROM user LEFT JOIN membership ON user.id=membership.user_id").all();
-      assert.deepEqual(results, aud === audience ? [{ account: "member", workspace: "member" }] : []);
+      assert.equal(signIn.status, 200);
+      const url = new URL((await signIn.json()).url);
+      assert.equal(url.origin, "https://accounts.google.com");
+      assert.equal(url.searchParams.get("redirect_uri"), `${origin}/api/auth/callback/google`);
+      assert.equal(url.searchParams.get("code_challenge_method"), "S256");
+      assert.ok(url.searchParams.get("state"));
+      assert.deepEqual(url.searchParams.get("scope").split(" ").sort(), ["email", "openid", "profile"]);
+      assert.equal(await db.prepare("SELECT require_approval FROM workspace WHERE id='default'").first("require_approval"), 1);
+      assert.equal(await db.prepare("SELECT count(*) AS n FROM status WHERE kind='review'").first("n"), 1);
+      assert.equal(await db.prepare("SELECT count(*) AS n FROM user").first("n"), 0);
+      console.log("Production smoke: Google redirect, moderation, help, storage, assets and frame policy passed.");
+    } else {
+      for (const aud of ["other-application", audience]) {
+        const widget = await app.dispatchFetch(`${origin}/widget?tab=feedback`, {
+          headers: { "cf-access-jwt-assertion": identity(aud) }, redirect: "manual",
+        });
+        assert.equal(widget.status, 200);
+        await widget.text();
+        const { results } = await db.prepare("SELECT user.role AS account, membership.role AS workspace FROM user LEFT JOIN membership ON user.id=membership.user_id").all();
+        assert.deepEqual(results, aud === audience ? [{ account: "member", workspace: "member" }] : []);
+      }
+      console.log("Local Worker: portal, hidden drafts, frame restrictions, signed fixture roles, asset and host checks, D1/KV/R2 and rate limits passed.");
     }
-    console.log("Local Worker: portal, hidden drafts, frame restrictions, signed fixture roles, asset and host checks, D1/KV/R2 and rate limits passed.");
   } finally {
     await app.dispose();
   }
