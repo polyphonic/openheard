@@ -151,9 +151,9 @@ export const getPost = createServerFn({ method: "GET" })
       },
     });
     if (!p) return null;
+    const statuses = await listStatuses(db, context.workspace.id);
+    const postStatus = statuses.find((s) => s.key === p.status);
     if (context.workspace.requireApproval) {
-      const statuses = await listStatuses(db, context.workspace.id);
-      const postStatus = statuses.find((s) => s.key === p.status);
       if (postStatus?.kind === "review") {
         const isAuthor = context.user && p.authorId === context.user.id;
         const isAdmin = context.user?.role === "admin";
@@ -171,6 +171,8 @@ export const getPost = createServerFn({ method: "GET" })
     const mergedFrom = await db.select({ id: post.id, title: post.title, voteCount: post.voteCount }).from(post).where(eq(post.mergedIntoId, p.id));
     return {
       ...p,
+      shareable: !!postStatus && ["open", "planned", "progress", "done", "closed"].includes(postStatus.kind)
+        && ["bugs", "features", "questions"].includes(p.boardId),
       tags: p.tags.map((t) => t.tag),
       attachments: p.attachments.map((a) => toAttachmentView(a)),
       voted,

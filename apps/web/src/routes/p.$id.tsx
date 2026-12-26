@@ -2,7 +2,7 @@ import { ArrowLeftIcon, ArrowsMergeIcon, PaperclipIcon } from "@phosphor-icons/r
 import { Link, createFileRoute, notFound, useLoaderData, useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { pageTitleMeta } from "@/lib/chain-brand";
+import { chainBuild, chainOrigin, pageTitleMeta } from "@/lib/chain-brand";
 import { openSignIn } from "@/lib/pending-action";
 
 import { Button } from "@openheard/ui/components/button";
@@ -28,20 +28,39 @@ export const Route = createFileRoute("/p/$id")({
     if (!post) throw notFound();
     return post;
   },
-  head: ({ loaderData }) => ({
-    meta: [
-      ...pageTitleMeta(loaderData?.title ?? "Post"),
-      ...(loaderData
-        ? [
-            { property: "og:description", content: loaderData.body ? loaderData.body.slice(0, 200) : `${loaderData.voteCount} votes` },
-            { property: "og:type", content: "article" },
-            { name: "twitter:card", content: "summary" },
-            { name: "twitter:title", content: loaderData.title },
-            { name: "twitter:description", content: loaderData.body ? loaderData.body.slice(0, 200) : `${loaderData.voteCount} votes` },
-          ]
-        : []),
-    ],
-  }),
+  head: ({ loaderData }) => {
+    if (chainBuild) {
+      if (!loaderData?.shareable) return { meta: [...pageTitleMeta("Post"), { name: "robots", content: "noindex" }] };
+      const { id, title, boardId } = loaderData;
+      const kind = boardId === "bugs" ? "Issue" : boardId === "features" ? "Feature request" : "Question";
+      const description = `${kind} #${id} · View the discussion on Chain Support.`;
+      const image = `${chainOrigin}/og/p/${id}.png`;
+      return { meta: [
+        ...pageTitleMeta(title),
+        { property: "og:type", content: "article" },
+        { property: "og:description", content: description },
+        { property: "og:image", content: image },
+        { property: "og:image:alt", content: `${kind} #${id}: ${title}` },
+        { name: "twitter:image", content: image },
+        { name: "twitter:image:alt", content: `${kind} #${id}: ${title}` },
+        { name: "twitter:description", content: description },
+      ] };
+    }
+    return {
+      meta: [
+        ...pageTitleMeta(loaderData?.title ?? "Post"),
+        ...(loaderData
+          ? [
+              { property: "og:description", content: loaderData.body ? loaderData.body.slice(0, 200) : `${loaderData.voteCount} votes` },
+              { property: "og:type", content: "article" },
+              { name: "twitter:card", content: "summary" },
+              { name: "twitter:title", content: loaderData.title },
+              { name: "twitter:description", content: loaderData.body ? loaderData.body.slice(0, 200) : `${loaderData.voteCount} votes` },
+            ]
+          : []),
+      ],
+    };
+  },
   component: PostPage,
   errorComponent: ({ error }) => <ErrorState message={(error as Error)?.message} />,
   pendingComponent: PostSkeleton,

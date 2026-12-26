@@ -1,5 +1,9 @@
 # Chain Support Worker
 
+## Link previews
+
+`/og/support.png` is the default card. `/og/p/<id>.png` reads only a public Chain post and its status. It ignores viewer identity, renders locally with Geist and resvg, and returns `404` for posts under review. Do not cache post images at the edge. A third-party service can keep its own copy of a previously public card. The smoke test uses disposable local D1 records and never publishes a post.
+
 ## Production
 
 Build from a clean signed revision. Keep the public fork and its AGPL source link accessible at that exact revision. Use the Node, Bun and isolated helper installation below. Provide `SUPPORT_DB_ID` and `SUPPORT_KV_ID` for the dedicated production resources and run `node tools/chain-deploy/production.mjs "$kit"`. This runs the isolated build, a dry run and local checks only. Use the checked-in database migrations and apply `tools/chain-portal/production.sql` once to an empty migrated database. Never copy preview rows or share buckets.

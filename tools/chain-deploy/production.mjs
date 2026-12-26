@@ -36,7 +36,7 @@ const config = {
     GOOGLE_CLIENT_SECRET: { type: "secret" },
     LEGAL_PRIVACY_URL: text("https://chainpasswords.com/privacy"),
     LEGAL_TERMS_URL: text("https://chainpasswords.com/privacy#community"),
-    OG_IMAGE_URL: text("https://chainpasswords.com/share.png"),
+    OG_IMAGE_URL: text(`${ORIGIN}/og/support.png`),
   },
 };
 const output = await build(config, "chain-production", "production-target.mjs");

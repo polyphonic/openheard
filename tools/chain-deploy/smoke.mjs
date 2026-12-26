@@ -29,7 +29,7 @@ export async function smoke({ Miniflare, built, origin, repo, revision, producti
     return `${input}.${sign("RSA-SHA256", Buffer.from(input), privateKey).toString("base64url")}`;
   };
   const modules = Object.fromEntries(await Promise.all(Object.entries(manifest.modules).map(async ([path, module]) =>
-    [path, { ...module, contents: await readFile(join(bundleDir, path), "utf8") }],
+    [path, { ...module, contents: await readFile(join(bundleDir, path), ["wasm", "data"].includes(module.type) ? null : "utf8") }],
   )));
   const app = new Miniflare({
     host: "127.0.0.1",
@@ -114,19 +114,61 @@ export async function smoke({ Miniflare, built, origin, repo, revision, producti
       assert.match(response.headers.get("content-type"), /^image\//);
       assert.deepEqual(Buffer.from(await response.arrayBuffer()), await readFile(join(repo, "apps/web/public/chain", name)));
     }
+    const png = async (path) => {
+      const response = await request(origin, path);
+      assert.equal(response.status, 200, path);
+      assert.equal(response.headers.get("content-type"), "image/png");
+      if (path.includes("/p/")) assert.equal(response.headers.get("cache-control"), "no-store");
+      const image = Buffer.from(await response.arrayBuffer());
+      assert.equal(image.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+      assert.deepEqual([image.readUInt32BE(16), image.readUInt32BE(20)], [1200, 630]);
+      return image;
+    };
+    const cover = await png("/og/support.png");
+    assert.equal((await request("https://alternate.example", "/og/support.png")).status, 404);
+    for (const path of ["/og/p/1.png", "/og/p/0.png", "/og/p/1a.png", "/og/p/-1.png"]) {
+      assert.equal((await request(origin, path)).status, 404);
+    }
+    await db.prepare("INSERT INTO post(id,board_id,title,body,status) VALUES(42,'features',?,'Not for a card','review')")
+      .bind("Pin a folder to the sidebar").run();
+    const card = "/og/p/42.png";
+    assert.equal((await request(origin, card)).status, 404);
+    await db.prepare("UPDATE post SET status='planned',vote_count=12 WHERE id=42").run();
+    const preview = await png(card);
+    assert.notDeepEqual(preview, cover);
+    const postPage = await request(origin, "/p/42");
+    assert.equal(postPage.status, 200);
+    const head = (await postPage.text()).split("</head>")[0];
+    for (const field of ["og:image", "twitter:image"]) {
+      assert.equal(head.split(`="${field}"`).length, 2, field);
+      assert.ok(head.includes(`="${field}" content="${origin}${card}"`), field);
+    }
+    assert.ok(head.includes(`property="og:url" content="${origin}/p/42"`));
+    assert.ok(head.includes("Chain Support · Pin a folder to the sidebar"));
+    assert.ok(!head.includes("Not for a card"));
+    await db.prepare("UPDATE post SET title=? WHERE id=42").bind("A&B <sample> " + "W".repeat(140)).run();
+    assert.notDeepEqual(await png(card), preview);
+    if (production) {
+      await db.prepare("UPDATE post SET board_id='bugs', title='AutoFill closes when I switch apps' WHERE id=42").run();
+      assert.notDeepEqual(await png(card), preview);
+    }
+    await db.prepare("UPDATE post SET status='review' WHERE id=42").run();
+    assert.equal((await request(origin, card)).status, 404);
+    await db.prepare("DELETE FROM post WHERE id=42").run();
+    assert.equal((await request(origin, card)).status, 404);
     const titles = {
       "/": "Chain Support",
-      "/help": "Chain Support - Help center",
-      "/contact": "Chain Support - Contact",
-      "/feedback": "Chain Support - Feedback",
-      "/roadmap": "Chain Support - Roadmap",
-      "/changelog": "Chain Support - Changelog",
-      "/widget?tab=feedback": "Chain Support - Feedback",
-      "/widget?tab=roadmap": "Chain Support - Roadmap",
+      "/help": "Chain Support · Help center",
+      "/contact": "Chain Support · Contact",
+      "/feedback": "Chain Support · Feedback",
+      "/roadmap": "Chain Support · Roadmap",
+      "/changelog": "Chain Support · Changelog",
+      "/widget?tab=feedback": "Chain Support · Feedback",
+      "/widget?tab=roadmap": "Chain Support · Roadmap",
       ...(production ? {
-        "/help/install-chain": "Chain Support - Install the Chain CLI on Mac",
-        "/help/report-a-problem": "Chain Support - Report a problem privately",
-        "/help/collections/getting-started": "Chain Support - Getting started",
+        "/help/install-chain": "Chain Support · Install the Chain CLI on Mac",
+        "/help/report-a-problem": "Chain Support · Report a problem privately",
+        "/help/collections/getting-started": "Chain Support · Getting started",
       } : {}),
     };
     for (const [path, title] of Object.entries(titles)) {
@@ -135,6 +177,8 @@ export async function smoke({ Miniflare, built, origin, repo, revision, producti
       const html = await response.text();
       assert.deepEqual(html.match(/<title>[^<]*<\/title>/g), [`<title>${title}</title>`], path);
       assert.match(html, /<html[^>]*data-chain/, path);
+      if (!path.startsWith("/widget")) assert.ok(html.includes(`property="og:url" content="${origin}${path}"`), path);
+      assert.ok(html.includes(`property="og:image" content="${origin}/og/support.png"`), path);
       assert.ok(html.includes('src="/chain/link-gold.svg"'), path);
       assert.ok(html.includes('href="/favicon.png"'), path);
       assert.doesNotMatch(html, /Powered by |https:\/\/openheard\.com|<title>[^<]*openheard/i, path);
@@ -160,7 +204,7 @@ export async function smoke({ Miniflare, built, origin, repo, revision, producti
     const page = await request(origin, "/login");
     const body = await page.text();
     assert.equal(page.status, 200, body.slice(0, 300));
-    assert.ok(body.includes("<title>Chain Support - Sign in</title>"));
+    assert.ok(body.includes("<title>Chain Support · Sign in</title>"));
     assert.ok(body.includes('src="/chain/link-gold.svg"'));
     assert.ok(body.includes('href="/apple-touch-icon.png"'));
     assert.ok(body.includes('href="/favicon.png"'));

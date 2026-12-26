@@ -8,7 +8,7 @@ import Logo from "../components/logo";
 import { SignInDialog } from "../components/sign-in-dialog";
 
 import { getWorkspace } from "../functions/workspace";
-import { chainBuild } from "../lib/chain-brand";
+import { chainBuild, chainOrigin } from "../lib/chain-brand";
 import { officialWidgetSrc } from "../lib/official-widget";
 import type { MissingWorkspace } from "../lib/session";
 import { brandForeground, themeScript, useVisitorTheme } from "../lib/visitor-theme";
@@ -30,7 +30,9 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
     const title = chainBuild ? "Chain Support" : loaderData ? `${loaderData.workspace.name} · feedback` : "openheard";
     const description = loaderData?.workspace.tagline ?? "Open source feedback board.";
     // A self-hoster's own share image; its size is theirs to know, so no hints.
-    const ogImage = loaderData?.ogImage || (chainBuild ? "https://chainpasswords.com/share.png" : null);
+    const ogImage = chainBuild ? `${chainOrigin}/og/support.png` : loaderData?.ogImage;
+    const path = matches.at(-1)?.pathname.replace(/\/$/, "") || "/";
+    const canonical = chainOrigin + (/^\/(?:feedback|roadmap|changelog|contact|help(?:\/[\w-]+)*|p\/\d+)?\/?$/.test(path) ? path : "/");
     const logo = loaderData?.workspace.logoUrl;
     return {
       meta: [
@@ -42,6 +44,14 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
         { property: "og:site_name", content: chainBuild ? "Chain Support" : loaderData?.workspace.name ?? "openheard" },
         { property: "og:title", content: title },
         { property: "og:description", content: description },
+        ...(chainBuild ? [
+          { property: "og:url", content: canonical },
+          { property: "og:image:width", content: "1200" },
+          { property: "og:image:height", content: "630" },
+          { property: "og:image:type", content: "image/png" },
+          { property: "og:image:alt", content: "Chain Support" },
+          { name: "twitter:image:alt", content: "Chain Support" },
+        ] : []),
         ...(ogImage
           ? [{ property: "og:image", content: ogImage }]
           : [

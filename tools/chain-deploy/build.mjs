@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { copyFile, mkdir, mkdtemp, readdir, readFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -45,6 +45,14 @@ export async function build(config, mode, target) {
   await copyFile(join(server, "server.js"), join(bundle, "server.js"));
   await copyFile(join(here, "worker.mjs"), join(bundle, "worker.mjs"));
   await copyFile(join(here, target), join(bundle, "target.mjs"));
+  // Package the renderer as a compiled Worker module. No runtime font or SVG downloads.
+  const requireWeb = createRequire(join(web, "package.json"));
+  const font = requireWeb.resolve("@fontsource-variable/geist/files/geist-latin-wght-normal.woff2");
+  await writeFile(join(bundle, "geist.ttf"), await requireKit("wawoff2").decompress(await readFile(font)));
+  await copyFile(join(here, "share.mjs"), join(bundle, "share.mjs"));
+  await copyFile(join(kit, "node_modules/@resvg/resvg-wasm/index.mjs"), join(bundle, "resvg.mjs"));
+  await copyFile(requireKit.resolve("@resvg/resvg-wasm/index_bg.wasm"), join(bundle, "resvg.wasm"));
+  await copyFile(join(web, "public/chain/link-gold.svg"), join(bundle, "mark.svg"));
   // Also serve Chain icons to clients that probe the conventional root paths.
   const client = join(dist, "client");
   await copyFile(join(client, "chain/favicon.png"), join(client, "favicon.png"));
@@ -60,6 +68,8 @@ export async function build(config, mode, target) {
   await writeWorkerConfig({ root, config, manifest: {
     type: "complete", mainModule: "worker.mjs", modules: {
       "worker.mjs": { type: "esm" }, "target.mjs": { type: "esm" }, "server.js": { type: "esm" },
+      "share.mjs": { type: "esm" }, "resvg.mjs": { type: "esm" }, "resvg.wasm": { type: "wasm" },
+      "geist.ttf": { type: "data" }, "mark.svg": { type: "text" },
     },
   } });
 

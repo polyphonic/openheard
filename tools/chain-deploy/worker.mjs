@@ -1,5 +1,6 @@
 import web from "./server.js";
 import { ORIGIN } from "./target.mjs";
+import { shareImage } from "./share.mjs";
 
 // Check the host before serving assets. Preview also requires Access at the edge.
 export default {
@@ -14,6 +15,7 @@ export default {
       return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
     }
     if (request.method === "GET" || request.method === "HEAD") {
+      if (url.pathname.startsWith("/og/")) return shareImage(request, env.DB, url.pathname);
       if (/^\/landing\/?$/i.test(url.pathname)) return Response.redirect(`${ORIGIN}/`, 302);
       if (url.pathname === "/favicon.ico") return Response.redirect(`${ORIGIN}/favicon.png`, 302);
       const asset = await env.ASSETS.fetch(request);
