@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@openheard/ui/lib/utils";
 import { Kbd } from "@/components/bits";
 import { searchHelp, type getHelpCenter } from "@/functions/help";
-import { chainBuild } from "@/lib/chain-brand";
+import { chainBuild, chainMark } from "@/lib/chain-brand";
 import { readHelpQuery } from "@/lib/portal-search";
 import { AskOnBoard, HelpIconBox, HelpLabel } from "./bits";
 import { isChainPortal, SourceLink, SupportLink } from "./portal-links";
@@ -99,7 +99,7 @@ export function HelpHome({ data, query = "", updateQuery, landing = false }: { d
       <section aria-labelledby="help-title" className="rounded-xl border bg-card px-4 py-8 text-center sm:px-8 md:py-10">
         <div className="mx-auto flex w-full max-w-[560px] flex-col items-center">
           {chainBuild && landing ? (
-            <img src="/chain/polished.png" alt="" width={112} height={112} className="mb-7 size-28 object-contain" />
+            <img src={chainMark} alt="" width={112} height={112} className="mb-7 size-28 object-contain" />
           ) : !chainBuild ? <div className="mb-3 text-sm font-medium">{workspace.name}</div> : null}
           <h1 id="help-title" className="text-[40px] leading-[1.05] font-medium tracking-[-0.04em] text-balance md:text-[56px]">
             {landing ? "How can we help?" : "Help center"}

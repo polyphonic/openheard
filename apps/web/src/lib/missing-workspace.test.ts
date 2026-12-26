@@ -49,6 +49,15 @@ beforeEach(async () => {
   await h.db.insert(schema.workspace).values({ id: "acme", name: "Acme" });
 });
 
+it("shows the saved D1 profile name despite a stale sign-in name without borrowing another workspace role", async () => {
+  await h.db.insert(schema.user).values({ id: "ann", name: "Studio", email: "ann@example.com" });
+  await h.db.insert(schema.workspace).values({ id: "other", name: "Other" });
+  await h.db.insert(schema.membership).values({ userId: "ann", workspaceId: "acme", role: "admin" });
+  const visit = (slug: string) => getSessionContext(req(`${slug}.openheard.com`, "/", "session=ann"));
+  expect((await visit("acme")).user).toMatchObject({ id: "ann", name: "Studio", role: "admin" });
+  expect((await visit("other")).user).toMatchObject({ id: "ann", name: "Studio", role: "guest" });
+});
+
 describe("an unknown workspace subdomain", () => {
   it("is a not-found that names the address, never a crash", async () => {
     const e = await rejection(getSessionContext(req("feedback.openheard.com")));

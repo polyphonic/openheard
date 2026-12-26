@@ -51,7 +51,7 @@ export async function build(config, mode, target) {
   await copyFile(join(client, "chain/link-gold.svg"), join(client, "mark.svg"));
   await copyFile(join(client, "chain/icon.svg"), join(client, "favicon.svg"));
   await copyFile(join(client, "chain/touch.png"), join(client, "apple-touch-icon.png"));
-  const marketingAssets = /^(?:landing\/|og\.jpg$|icon-(?:192|512)\.png$)/;
+  const marketingAssets = /^(?:landing\/|chain\/polished\.png$|og\.jpg$|icon-(?:192|512)\.png$)/;
   await writeAssets({ root, sourceDirectory: client, filter: (path) =>
     !marketingAssets.test(path.replace(/^\//, "")) &&
     !path.split("/").some((component) => component.startsWith(".")) && !path.endsWith(".map"),

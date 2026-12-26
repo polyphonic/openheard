@@ -8,7 +8,9 @@ For the first release, in the printed project root above `.cloudflare`, use `cf 
 
 ## Chain identity
 
-The two Chain builds serve the flat gold navigation mark from the Chain guide and the same favicon, polished artwork and touch icon as chainpasswords.com. The software license does not grant trademark rights. Other deployments should use their own identity.
+Use the flat gold Chain mark throughout both support builds, including the help heading. Keep the same browser favicon and touch icon as chainpasswords.com. The software license does not grant trademark rights. Other deployments should use their own identity.
+
+Publish all official Chain posts, help articles and releases under the verified **Polyphonic** account. Dashboard → Settings → Profile → Name edits the D1 profile, not the workspace name or Google identity. Keep the exact production address in the private site runbook and the server setting, never in public source or browser assets.
 
 Set `SUPPORT_PUBLISHER_EMAIL` for production builds. Use the Polyphonic profile’s verified Google address, configured outside the repository as a server-side Worker setting. Use a fictional address for offline builds. Help articles, releases and new posts by workspace admins use this byline. If the address no longer identifies one verified Google workspace admin, those writes stop. Votes, uploads, activity, comments, imported records and member submissions keep their own identities. Widget sessions always act as visitors.
 

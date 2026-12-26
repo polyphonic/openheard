@@ -113,7 +113,7 @@ const ctxCache = new WeakMap<Request, Promise<{ user: SessionUser | null; worksp
 // `widget` is set only by widgetSessionMiddleware: the request then speaks for
 // whoever holds its widget token, never for the session cookie.
 async function resolveSession(request: Request, widget?: string) {
-  const [{ createDb, membership, workspace }, { createAuth, sessionForRequest }] = await Promise.all([import("@openheard/db"), import("@openheard/auth")]);
+  const [{ createDb, membership, workspace, user: profile }, { createAuth, sessionForRequest }] = await Promise.all([import("@openheard/db"), import("@openheard/auth")]);
   const db = createDb();
   const host = request.headers.get("host") ?? "";
   const root = await rootDomain();
@@ -148,14 +148,17 @@ async function resolveSession(request: Request, widget?: string) {
 
   let user: SessionUser | null = null;
   if (session) {
+    // Profile edits live in D1. The auth session may still carry the Google name.
     const [m] = await db
-      .select({ role: membership.role })
-      .from(membership)
-      .where(and(eq(membership.workspaceId, ws.id), eq(membership.userId, session.user.id)))
+      .select({ role: membership.role, name: profile.name })
+      .from(profile)
+      .leftJoin(membership, and(eq(membership.workspaceId, ws.id), eq(membership.userId, profile.id)))
+      .where(eq(profile.id, session.user.id))
       .limit(1);
-    const role = m?.role ?? "guest";
+    if (!m) return { user: null, workspace: ws, marketing };
+    const role = m.role ?? "guest";
     // A widget token reads and posts like a visitor, whatever the account is.
-    user = { id: session.user.id, name: session.user.name, email: session.user.email, role: widget !== undefined && role === "admin" ? "member" : role, image: session.user.image };
+    user = { id: session.user.id, name: m.name, email: session.user.email, role: widget !== undefined && role === "admin" ? "member" : role, image: session.user.image };
   }
   return { user, workspace: ws, marketing };
 }

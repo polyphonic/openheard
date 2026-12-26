@@ -107,7 +107,8 @@ export async function smoke({ Miniflare, built, origin, repo, revision, producti
       assert.equal(response.status, 200, path);
       assert.deepEqual(Buffer.from(await response.arrayBuffer()), await readFile(join(repo, "apps/web/public/chain", name)));
     }
-    for (const name of ["favicon.png", "icon.svg", "link-gold.svg", "polished.png", "touch.png"]) {
+    assert.equal((await request(origin, "/chain/polished.png")).status, 404);
+    for (const name of ["favicon.png", "icon.svg", "link-gold.svg", "touch.png"]) {
       const response = await request(origin, `/chain/${name}`);
       assert.equal(response.status, 200, name);
       assert.match(response.headers.get("content-type"), /^image\//);
@@ -139,7 +140,8 @@ export async function smoke({ Miniflare, built, origin, repo, revision, producti
       assert.doesNotMatch(html, /Powered by |https:\/\/openheard\.com|<title>[^<]*openheard/i, path);
       assert.ok(html.includes(`https://github.com/polyphonic/openheard/tree/${revision}`), path);
       if (!path.startsWith("/widget?")) assert.ok(html.includes("Open-source password manager for humans and agents"), path);
-      if (path === "/") assert.ok(html.includes('src="/chain/polished.png"'));
+      assert.ok(!html.includes("/chain/polished.png"), path);
+      if (path === "/") assert.match(html, /<img[^>]+src="\/chain\/link-gold\.svg"[^>]+width="112"/);
       if (path === "/feedback") {
         assert.ok(html.includes("Public feedback."));
         assert.ok(html.includes(`href="${site}/feedback"`));
