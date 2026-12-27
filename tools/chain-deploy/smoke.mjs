@@ -18,7 +18,8 @@ export async function smoke({ Miniflare, built, origin, repo, revision, producti
     assert.deepEqual(env.GOOGLE_CLIENT_SECRET, { type: "secret" });
   } else {
     assert.equal(origin, "https://dev.support.chainpasswords.com");
-    assert.equal(env.DB.name, "chain-support-preview");
+    assert.equal(env.DB.name, "chain-support-dev");
+    assert.equal(env.DB.id, "c8a3c88e-f158-429b-bd63-2c5b92d44cab");
     assert.equal(env.UPLOADS.name, "polyphonic-chain-support-preview");
     assert.equal(env.GOOGLE_CLIENT_SECRET, undefined);
     assert.deepEqual(env.CF_ACCESS_AUD, { type: "secret" });

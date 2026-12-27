@@ -1,4 +1,4 @@
--- Only for a freshly migrated, empty chain-support-preview database.
+-- Only for a freshly migrated, empty chain-support-dev database.
 -- No members or customer data. Review article drafts before publication.
 INSERT INTO workspace (id, name, tagline, theme, accent, website, widget_origins, require_approval, who_can_post, anonymous_voting, status_emails, created_at)
 VALUES ('default','Chain','Find help, share ideas and see what changed.','light','#735819','https://dev.chainpasswords.com','https://dev.chainpasswords.com',1,'members',0,0,unixepoch()*1000);

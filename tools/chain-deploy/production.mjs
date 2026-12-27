@@ -9,6 +9,7 @@ assert.match(SUPPORT_PUBLISHER_EMAIL ?? "", /^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Set t
 assert.match(SUPPORT_DB_ID ?? "", /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/);
 assert.match(SUPPORT_KV_ID ?? "", /^[a-f0-9]{32}$/);
 assert.notEqual(SUPPORT_DB_ID, "baa8eb2b-caf3-490d-9779-6a2d45042cad");
+assert.notEqual(SUPPORT_DB_ID, "c8a3c88e-f158-429b-bd63-2c5b92d44cab");
 assert.notEqual(SUPPORT_KV_ID, "85db7b7fb94649438a37ca1fe90a4945");
 const text = (value) => ({ type: "text", value });
 // Publish the domain separately, after checking the bound resources and URL flags.
