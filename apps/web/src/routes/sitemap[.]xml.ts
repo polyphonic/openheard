@@ -1,5 +1,6 @@
 import { createDb, helpArticle, helpCollection, post } from "@openheard/db";
 import { workspaceFromRequest } from "@/lib/session";
+import { siteLinks, staticSitemapPaths } from "@/lib/site-links";
 import { createFileRoute } from "@tanstack/react-router";
 import { and, eq, sql } from "drizzle-orm";
 
@@ -13,7 +14,7 @@ export const Route = createFileRoute("/sitemap.xml")({
         const origin = new URL(request.url).origin;
         const ws = await workspaceFromRequest(request);
 
-        const staticPages = ["/", "/roadmap", "/changelog", "/privacy", "/terms"];
+        const staticPages = staticSitemapPaths(await siteLinks());
         const urls: string[] = staticPages.map(
           (path) =>
             `  <url><loc>${esc(origin + path)}</loc><changefreq>weekly</changefreq></url>`,
