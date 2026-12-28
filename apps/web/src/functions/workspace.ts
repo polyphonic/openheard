@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { getCached, setCached } from "@/lib/kv-cache";
 import { rootDomain, sessionMiddleware } from "@/lib/session";
+import { legalRedirect, siteLinks } from "@/lib/site-links";
 import type { listStatuses } from "@/lib/status-db";
 
 type WorkspaceCache = {
@@ -65,23 +66,12 @@ async function ogImage() {
   return (env as unknown as { OG_IMAGE_URL?: string }).OG_IMAGE_URL || null;
 }
 
-// Footer links. Self-hosters can point them at their own pages and fork.
-async function siteLinks() {
-  const { env } = await import("@openheard/env/server");
-  const vars = env as unknown as { LEGAL_TERMS_URL?: string; LEGAL_PRIVACY_URL?: string; SOURCE_URL?: string };
-  return {
-    terms: vars.LEGAL_TERMS_URL || "/terms",
-    privacy: vars.LEGAL_PRIVACY_URL || "/privacy",
-    source: vars.SOURCE_URL || "https://github.com/polyphonic/openheard",
-  };
-}
-
 // /terms and /privacy send visitors to the self-hoster's own page when one is set.
 export const getLegalUrl = createServerFn({ method: "GET" })
   .validator((page: unknown) => z.enum(["terms", "privacy"]).parse(page))
   .handler(async ({ data }) => {
     const url = (await siteLinks())[data];
-    return url.startsWith("/") ? null : url;
+    return legalRedirect(url);
   });
 
 export const getWorkspace = createServerFn({ method: "GET" })
