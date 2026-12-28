@@ -55,6 +55,13 @@ export async function build(config, mode, target) {
   await copyFile(join(web, "public/chain/link-gold.svg"), join(bundle, "mark.svg"));
   // Also serve Chain icons to clients that probe the conventional root paths.
   const client = join(dist, "client");
+  if (mode === "chain-production") {
+    const { ORIGIN } = await import("./production-target.mjs");
+    const robots = join(client, "robots.txt");
+    const rules = await readFile(robots, "utf8");
+    assert.match(rules, /^Sitemap: \/sitemap\.xml$/m);
+    await writeFile(robots, rules.replace(/^Sitemap: \/sitemap\.xml$/m, `Sitemap: ${ORIGIN}/sitemap.xml`));
+  }
   await copyFile(join(client, "chain/favicon.png"), join(client, "favicon.png"));
   await copyFile(join(client, "chain/link-gold.svg"), join(client, "mark.svg"));
   await copyFile(join(client, "chain/icon.svg"), join(client, "favicon.svg"));

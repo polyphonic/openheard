@@ -5,6 +5,12 @@ export const chainMark = "/chain/link-gold.svg";
 export const chainOrigin = import.meta.env.MODE === "chain-preview"
   ? "https://dev.support.chainpasswords.com" : "https://support.chainpasswords.com";
 
+export function publicCanonical(path: string) {
+  const clean = path.replace(/\/$/, "") || "/";
+  return /^\/(?:feedback|roadmap|changelog|contact|privacy|terms|help(?:\/[\w-]+)*|p\/\d+)?$/.test(clean)
+    ? chainOrigin + clean : undefined;
+}
+
 export function pageTitle(label: string, fallback = label) {
   return chainBuild ? `Chain Support · ${label}` : fallback;
 }

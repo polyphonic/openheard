@@ -8,7 +8,7 @@ import Logo from "../components/logo";
 import { SignInDialog } from "../components/sign-in-dialog";
 
 import { getWorkspace } from "../functions/workspace";
-import { chainBuild, chainOrigin } from "../lib/chain-brand";
+import { chainBuild, chainOrigin, publicCanonical } from "../lib/chain-brand";
 import { officialWidgetSrc } from "../lib/official-widget";
 import type { MissingWorkspace } from "../lib/session";
 import { brandForeground, themeScript, useVisitorTheme } from "../lib/visitor-theme";
@@ -31,8 +31,7 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
     const description = loaderData?.workspace.tagline ?? "Open source feedback board.";
     // A self-hoster's own share image; its size is theirs to know, so no hints.
     const ogImage = chainBuild ? `${chainOrigin}/og/support.png` : loaderData?.ogImage;
-    const path = matches.at(-1)?.pathname.replace(/\/$/, "") || "/";
-    const canonical = chainOrigin + (/^\/(?:feedback|roadmap|changelog|contact|help(?:\/[\w-]+)*|p\/\d+)?\/?$/.test(path) ? path : "/");
+    const canonical = chainBuild ? publicCanonical(matches.at(-1)?.pathname ?? "/") : undefined;
     const logo = loaderData?.workspace.logoUrl;
     return {
       meta: [
@@ -45,7 +44,7 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
         { property: "og:title", content: title },
         { property: "og:description", content: description },
         ...(chainBuild ? [
-          { property: "og:url", content: canonical },
+          { property: "og:url", content: canonical ?? `${chainOrigin}/` },
           { property: "og:image:width", content: "1200" },
           { property: "og:image:height", content: "630" },
           { property: "og:image:type", content: "image/png" },
@@ -65,6 +64,7 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
         { name: "twitter:image", content: ogImage || "https://openheard.com/og.jpg" },
       ],
       links: [
+      ...(canonical ? [{ rel: "canonical", href: canonical }] : []),
       { rel: "preload", href: geistLatinFont, as: "font", type: "font/woff2", crossOrigin: "anonymous" },
       { rel: "stylesheet", href: appCss },
       chainBuild ? { rel: "icon", type: "image/png", sizes: "64x64", href: "/favicon.png" }
