@@ -32,7 +32,8 @@ jobs:
         env:
           SUPPORT_DB_ID: ${{ vars.SUPPORT_DB_ID }}
           SUPPORT_KV_ID: ${{ vars.SUPPORT_KV_ID }}
-          SUPPORT_PUBLISHER_EMAIL: ${{ secrets.SUPPORT_PUBLISHER_EMAIL }}
+          # Dry runs use a fixture. An enabled upload must have the verified publisher.
+          SUPPORT_PUBLISHER_EMAIL: ${{ vars.CHAIN_DEPLOY_ENABLED != 'true' && 'review@example.invalid' || secrets.SUPPORT_PUBLISHER_EMAIL }}
           SUPPORT_RELEASE_DRAFTS: ${{ vars.SUPPORT_RELEASE_DRAFTS }}
         run: |
           export TMPDIR="$RUNNER_TEMP"
