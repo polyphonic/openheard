@@ -61,6 +61,8 @@ export async function build(config, mode, target) {
     const rules = await readFile(robots, "utf8");
     assert.match(rules, /^Sitemap: \/sitemap\.xml$/m);
     await writeFile(robots, rules.replace(/^Sitemap: \/sitemap\.xml$/m, `Sitemap: ${ORIGIN}/sitemap.xml`));
+  } else {
+    await writeFile(join(client, "robots.txt"), "User-agent: *\nDisallow: /\n");
   }
   await copyFile(join(client, "chain/favicon.png"), join(client, "favicon.png"));
   await copyFile(join(client, "chain/link-gold.svg"), join(client, "mark.svg"));

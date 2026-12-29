@@ -93,6 +93,14 @@ export async function smoke({ Miniflare, built, origin, repo, revision, producti
     assert.equal(bindings.BETTER_AUTH_URL, origin);
 
     const request = (host, path) => app.dispatchFetch(`${host}${path}`, { redirect: "manual" });
+    const rules = await (await request(origin, "/robots.txt")).text();
+    if (production) assert.ok(rules.includes(`Sitemap: ${origin}/sitemap.xml`));
+    else assert.equal(rules.trim(), "User-agent: *\nDisallow: /");
+    for (const path of ["/help", "/help/collections/getting-started", "/help/install-chain"]) {
+      const redirect = await request(origin, `${path}/?ref=example`);
+      assert.equal(redirect.status, 308);
+      assert.equal(redirect.headers.get("location"), `${origin}${path}?ref=example`);
+    }
     for (const path of ["/", "/favicon.png", "/favicon.ico", "/landing", "/favicon.svg", "/chain/link-gold.svg"]) {
       const denied = await request("https://alternate.example", path);
       assert.equal(denied.status, 404);
@@ -137,7 +145,8 @@ export async function smoke({ Miniflare, built, origin, repo, revision, producti
       assert.equal((await request(origin, path)).status, 404);
     }
     await db.prepare("INSERT INTO post(id,board_id,title,body,status) VALUES(42,'features',?,'Not for a card','review')")
-      .bind("Pin a folder to the sidebar").run();
+      .bind("Pin a group to the sidebar").run();
+    assert.ok(!(await (await request(origin, "/sitemap.xml")).text()).includes("/p/42"));
     const card = "/og/p/42.png";
     assert.equal((await request(origin, card)).status, 404);
     await db.prepare("UPDATE post SET status='planned',vote_count=12 WHERE id=42").run();
@@ -151,7 +160,8 @@ export async function smoke({ Miniflare, built, origin, repo, revision, producti
       assert.ok(head.includes(`="${field}" content="${origin}${card}"`), field);
     }
     assert.ok(head.includes(`property="og:url" content="${origin}/p/42"`));
-    assert.ok(head.includes("Chain Support · Pin a folder to the sidebar"));
+    assert.ok(head.includes("Chain Support · Pin a group to the sidebar"));
+    assert.ok((await (await request(origin, "/sitemap.xml")).text()).includes("/p/42"));
     assert.ok(!head.includes("Not for a card"));
     await db.prepare("UPDATE post SET title=? WHERE id=42").bind("A&B <sample> " + "W".repeat(140)).run();
     assert.notDeepEqual(await png(card), preview);
@@ -181,6 +191,11 @@ export async function smoke({ Miniflare, built, origin, repo, revision, producti
     for (const [path, title] of Object.entries(titles)) {
       const response = await request(origin, path);
       assert.equal(response.status, 200, path);
+      if (!production || path === "/contact" || path.startsWith("/widget")) {
+        assert.match(response.headers.get("x-robots-tag") ?? "", /noindex/, path);
+      } else {
+        assert.equal(response.headers.has("x-robots-tag"), false, path);
+      }
       const html = await response.text();
       assert.deepEqual(html.match(/<title>[^<]*<\/title>/g), [`<title>${title}</title>`], path);
       assert.match(html, /<html[^>]*data-chain/, path);
@@ -206,6 +221,49 @@ export async function smoke({ Miniflare, built, origin, repo, revision, producti
       } else {
         assert.equal(response.headers.get("x-frame-options"), "DENY");
       }
+    }
+    // Exercise both stages against disposable Miniflare data only. An editor
+    // can paste HTML-like text into any title without ending the JSON-LD script.
+    await db.exec("INSERT INTO help_collection (workspace_id,slug,title) VALUES ('default','reading','Reading'),('default','unlisted','Unlisted')");
+    const add = (topic, slug, title, status) => db.prepare(`INSERT INTO help_article (workspace_id,collection_id,slug,title,excerpt,body,status)
+      SELECT 'default',id,?,?,'Read a sample.','Find sampleword in the text.',? FROM help_collection WHERE slug=?`)
+      .bind(slug, title, status, topic).run();
+    await add("reading", "sample-guide", "Sample </script> guide", "published");
+    await add("unlisted", "private-draft", "Hidden sampleword", "draft");
+    const sitemap = await (await request(origin, "/sitemap.xml")).text();
+    assert.doesNotMatch(sitemap, /private-draft|unlisted|\/contact|\/widget|\/dashboard|\/login|<loc>[^<]*\?/);
+    for (const path of ["/help", "/feedback", "/help/collections/reading", "/help/sample-guide"]) {
+      assert.ok(sitemap.includes(`<loc>${origin}${path}</loc>`), path);
+    }
+    for (const path of ["/help/private-draft", "/help/collections/unlisted"]) {
+      const missing = await request(origin, path);
+      assert.equal(missing.status, 404, path);
+      assert.match(missing.headers.get("x-robots-tag") ?? "", /noindex/);
+      assert.doesNotMatch(await missing.text(), /Hidden sampleword|application\/ld\+json/);
+    }
+    for (const [path, type] of [["/help/collections/reading", "CollectionPage"], ["/help/sample-guide", "TechArticle"]]) {
+      const response = await request(origin, path);
+      const html = await response.text();
+      assert.equal(response.status, 200);
+      assert.ok(html.includes(`rel="canonical" href="${origin}${path}"`));
+      assert.equal(html.includes('name="robots" content="noindex'), !production);
+      assert.doesNotMatch(html, /Hidden sampleword|private-draft/);
+      const [trail, entity] = JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1])["@graph"];
+      assert.equal(trail["@type"], "BreadcrumbList");
+      assert.equal(trail.itemListElement.at(-1).item, origin + path);
+      assert.equal(entity["@type"], type);
+      assert.equal(entity.url, origin + path);
+      if (type === "TechArticle") assert.equal(entity.headline, "Sample </script> guide");
+    }
+    for (const path of ["/help?q=sampleword", "/?query=sampleword"]) {
+      const response = await request(origin, path);
+      assert.equal(response.status, 200);
+      assert.match(response.headers.get("x-robots-tag") ?? "", /noindex/);
+      assert.equal(response.headers.get("cache-control"), "private, no-store");
+      assert.equal(response.headers.has("x-cache"), false);
+      const html = await response.text();
+      assert.match(html, /<a[^>]+data-help-hit[^>]+href="\/help\/sample-guide"/);
+      assert.doesNotMatch(html, /private-draft|Hidden sampleword/);
     }
     assert.equal(await db.prepare("SELECT count(*) AS n FROM user").first("n"), 0);
     const page = await request(origin, "/login");

@@ -71,9 +71,13 @@ export default {
 async function handle(request: Request, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
   const cache = getEdgeCache();
+  // Search terms can contain personal data. Never store the URL or results
+  // in the edge cache, including home searches on an otherwise public path.
+  const search = url.searchParams.has("q") || url.searchParams.has("query");
 
   if (
     cache &&
+    !search &&
     request.method === "GET" &&
     !request.headers.has("cf-access-jwt-assertion") &&
     !hasSessionCookie(request) &&
@@ -122,7 +126,7 @@ async function handle(request: Request, ctx: ExecutionContext): Promise<Response
 
   if (isImmutableAsset(url.pathname)) return response;
 
-  if (isPrivatePath(url.pathname) || hasSessionCookie(request)) {
+  if (search || isPrivatePath(url.pathname) || hasSessionCookie(request)) {
     const out = new Response(response.body, response);
     out.headers.set("cache-control", "private, no-store");
     return out;

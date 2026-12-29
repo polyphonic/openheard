@@ -3,7 +3,7 @@ import { Suspense, lazy, useCallback } from "react";
 
 import { HelpHome } from "@/components/help/home";
 import { HelpHomeSkeleton } from "@/components/states";
-import { getHelpCenter } from "@/functions/help";
+import { loadHelpPage } from "@/lib/help-page";
 import { chainBuild } from "@/lib/chain-brand";
 import { readHomeSearch } from "@/lib/portal-search";
 
@@ -16,7 +16,7 @@ export const Route = createFileRoute("/")({
     const parent = await parentMatchPromise;
     if (!chainBuild && parent.loaderData?.marketing) return { marketing: true as const };
     if (deps.feedback) throw redirect({ to: "/feedback", search: deps.feedback, hash: location.hash, statusCode: 301, replace: true });
-    return { marketing: false as const, help: await getHelpCenter().catch(() => null) };
+    return { marketing: false as const, ...await loadHelpPage(readHomeSearch(location.search).query) };
   },
   head: ({ loaderData, match }) => {
     const marketing = loaderData?.marketing;
@@ -48,5 +48,5 @@ function IndexPage() {
     void navigate({ to: "/", search: { query }, replace: true, resetScroll: false });
   }, [navigate]);
   if (data.marketing) return <Suspense><Landing /></Suspense>;
-  return <HelpHome data={data.help} query={query} updateQuery={updateQuery} landing />;
+  return <HelpHome data={data.help} initialResults={data.initialResults} query={query} updateQuery={updateQuery} landing />;
 }

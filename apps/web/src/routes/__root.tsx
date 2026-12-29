@@ -1,5 +1,5 @@
 import { Toaster } from "@openheard/ui/components/sonner";
-import { HeadContent, Outlet, Scripts, ScrollRestoration, createRootRouteWithContext, useRouterState } from "@tanstack/react-router";
+import { HeadContent, Outlet, Scripts, createRootRouteWithContext, useRouterState } from "@tanstack/react-router";
 import { useEffect } from "react";
 
 import Footer from "../components/footer";
@@ -8,7 +8,7 @@ import Logo from "../components/logo";
 import { SignInDialog } from "../components/sign-in-dialog";
 
 import { getWorkspace } from "../functions/workspace";
-import { chainBuild, chainOrigin, publicCanonical } from "../lib/chain-brand";
+import { chainBuild, chainOrigin, chainPreview, publicCanonical } from "../lib/chain-brand";
 import { officialWidgetSrc } from "../lib/official-widget";
 import type { MissingWorkspace } from "../lib/session";
 import { brandForeground, themeScript, useVisitorTheme } from "../lib/visitor-theme";
@@ -31,12 +31,15 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
     const description = loaderData?.workspace.tagline ?? "Open source feedback board.";
     // A self-hoster's own share image; its size is theirs to know, so no hints.
     const ogImage = chainBuild ? `${chainOrigin}/og/support.png` : loaderData?.ogImage;
-    const canonical = chainBuild ? publicCanonical(matches.at(-1)?.pathname ?? "/") : undefined;
+    const leaf = matches.at(-1);
+    const canonical = chainBuild ? publicCanonical(leaf?.pathname ?? "/") : undefined;
+    const privatePage = chainPreview || (chainBuild && (!canonical || leaf?.pathname === "/contact" || leaf?.status === "notFound"));
     const logo = loaderData?.workspace.logoUrl;
     return {
       meta: [
         { charSet: "utf-8" },
         { name: "viewport", content: "width=device-width, initial-scale=1" },
+        ...(privatePage ? [{ name: "robots", content: "noindex, nofollow" }] : []),
         { title },
         { name: "description", content: description },
         { property: "og:type", content: "website" },
@@ -207,7 +210,6 @@ function RootDocument() {
         )}
         <SignInDialog />
         <Toaster position="bottom-right" />
-        <ScrollRestoration />
         <Scripts />
       </body>
     </html>

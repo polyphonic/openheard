@@ -7,12 +7,12 @@ import { Button } from "@openheard/ui/components/button";
 import { Avatar, StatusLabel } from "@/components/bits";
 import { PublicPostNotice } from "@/components/public-post-notice";
 import { NewPostDialog, type OptimisticPost } from "@/components/new-post-dialog";
-import { RailItem, RailLabel, Shell } from "@/components/shell";
+import { RailItem, RailLabel, SectionHeading, Shell } from "@/components/shell";
 import { FeedSkeleton } from "@/components/states";
 import { VoteButton } from "@/components/vote-button";
 import { listPosts } from "@/functions/posts";
-import { chainBuild, pageTitleMeta } from "@/lib/chain-brand";
-import { readFeedbackSearch, type FeedbackSearch } from "@/lib/portal-search";
+import { chainBuild, descriptionMeta, pageTitleMeta } from "@/lib/chain-brand";
+import { readFeedbackSearch } from "@/lib/portal-search";
 import { openSignIn, takeComposerRequest } from "@/lib/pending-action";
 import { roadmapStatuses } from "@/lib/status";
 import { ago } from "@/lib/time";
@@ -20,7 +20,6 @@ import { useKeyNav } from "@/lib/use-key-nav";
 import { cn } from "@openheard/ui/lib/utils";
 
 export const Route = createFileRoute("/feedback")({
-  head: () => chainBuild ? { meta: pageTitleMeta("Feedback") } : {},
   validateSearch: readFeedbackSearch,
   loaderDeps: ({ search }) => search,
   loader: async ({ deps, parentMatchPromise }) => {
@@ -32,6 +31,11 @@ export const Route = createFileRoute("/feedback")({
     }
     return data;
   },
+  head: ({ match }) => chainBuild ? { meta: [
+    ...pageTitleMeta("Feedback"),
+    ...descriptionMeta("Find public questions about Chain, vote for an idea or suggest a change. Send account problems to private support."),
+    ...(match.search.q ? [{ name: "robots", content: "noindex" }] : []),
+  ] } : {},
   component: BoardPage,
   pendingComponent: FeedSkeleton,
 });
@@ -95,7 +99,6 @@ function BoardPage() {
     create: tryCompose,
   });
 
-  const set = (patch: Partial<FeedbackSearch>) => navigate({ search: (prev) => ({ ...prev, ...patch }) });
   const sort = search.sort ?? "trending";
   const signedIn = !!root.user;
   const canPost = signedIn && (root.workspace.whoCanPost !== "members" || root.user?.role !== "guest");
@@ -135,26 +138,27 @@ function BoardPage() {
 
   return (
     <Shell rail={rail}>
-      <h1 className="sr-only">Feedback board</h1>
+      {chainBuild ? <SectionHeading title="Feedback" icon={ChatCircleIcon}>Ask a question, suggest a change or vote for an idea.</SectionHeading> : <h1 className="sr-only">Feedback board</h1>}
       <PublicPostNotice />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3 sm:gap-[18px]">
           {(["trending", "top", "new"] as const).map((s) => (
-            <button
+            <Link
               key={s}
-              type="button"
-              onClick={() => set({ sort: s === "trending" ? undefined : s })}
-              className={cn("rounded-sm text-[13px] capitalize outline-none focus-visible:ring-2 focus-visible:ring-ring/60", sort === s ? "font-semibold text-foreground" : "text-muted-foreground hover:text-foreground")}
+              to="/feedback"
+              search={{ ...search, sort: s === "trending" ? undefined : s }}
+              activeOptions={{ exact: true }}
+              className={cn("rounded-sm py-3 text-[15px] capitalize outline-none focus-visible:ring-2 focus-visible:ring-ring/60", sort === s ? "font-semibold text-link underline underline-offset-8" : "text-muted-foreground hover:text-foreground")}
             >
               {s}
-            </button>
+            </Link>
           ))}
         </div>
-        <div className="flex items-center gap-3 text-xs text-faint tabular-nums">
+        <div className="flex min-w-0 flex-wrap items-center gap-3 text-xs text-faint tabular-nums">
           {search.q ? (
-            <button type="button" onClick={() => set({ q: undefined })} className="rounded-md border border-dashed border-input px-2 py-0.5 text-muted-foreground hover:text-foreground">
+            <Link to="/feedback" search={{ ...search, q: undefined }} aria-label="Clear search" className="rounded-md border border-dashed border-input px-2 py-2 wrap-anywhere text-muted-foreground hover:text-foreground">
               “{search.q}” ×
-            </button>
+            </Link>
           ) : null}
           <span className="hidden sm:inline">
             {total} {total === 1 ? "post" : "posts"}
@@ -167,28 +171,26 @@ function BoardPage() {
       </div>
 
       {posts.length === 0 && !optimisticPost ? (
-        <EmptyBoard filtered={filtered} onClear={() => navigate({ search: {} })} />
+        <EmptyBoard filtered={filtered} />
       ) : (
-        <ol role="list" className="divide-y divide-white/6">
+        <ol role="list" className="divide-y">
           {[...(optimisticPost ? [optimisticPost] : []), ...posts].map((p, i) => {
             const isOptimistic = "_optimistic" in p;
             const st = root.statuses.find((x) => x.key === p.status);
             const showStatus = st && st.kind !== "open";
             return (
-              <li key={p.id}>
+              <li key={p.id} data-row-index={i} data-focused={focused === i || undefined} onMouseEnter={() => setFocused(i)}
+                className={cn("group/row flex items-start gap-6 py-6 first:pt-2", isOptimistic && "opacity-60")}>
                 <Link
                   to="/p/$id"
                   params={{ id: String(p.id) }}
-                  data-row-index={i}
-                  data-focused={focused === i || undefined}
-                  onMouseEnter={() => setFocused(i)}
-                  className={cn("group/row flex items-start gap-6 py-6 first:pt-2", isOptimistic && "opacity-60")}
+                  className="flex min-w-0 flex-1 items-start gap-6"
                 >
                   <span className="hidden w-8 shrink-0 pt-1 text-xs text-faint tabular-nums md:block">{sort === "trending" ? String(i + 1).padStart(2, "0") : ""}</span>
                   <div className="flex min-w-0 flex-1 flex-col gap-2">
                     <div className="flex items-center gap-2 text-[14px] font-semibold tracking-[-0.01em] text-foreground/90 group-hover/row:text-foreground group-data-focused/row:text-foreground">
                       {p.pinned ? <PushPinIcon weight="fill" className="size-3.5 shrink-0 text-muted-foreground" /> : null}
-                      <h2 className="min-w-0 truncate">{p.title}</h2>
+                      <h2 className="min-w-0 text-base wrap-anywhere">{p.title}</h2>
                     </div>
                     {p.excerpt ? <p className="line-clamp-2 max-w-[68ch] text-sm/6 text-pretty text-muted-foreground">{p.excerpt}</p> : null}
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-0.5 text-xs text-muted-foreground">
@@ -204,8 +206,8 @@ function BoardPage() {
                       </span>
                     </div>
                   </div>
-                  <VoteButton postId={p.id} count={p.voteCount} voted={p.voted} signedIn={signedIn} anonymousVoting={root.workspace.anonymousVoting} className="group-data-focused/row:border-input" />
                 </Link>
+                <VoteButton postId={p.id} count={p.voteCount} voted={p.voted} signedIn={signedIn} anonymousVoting={root.workspace.anonymousVoting} className="group-data-focused/row:border-input" />
               </li>
             );
           })}
@@ -234,12 +236,12 @@ function BoardPage() {
   );
 }
 
-function EmptyBoard({ filtered, onClear }: { filtered: boolean; onClear: () => void }) {
+function EmptyBoard({ filtered }: { filtered: boolean }) {
   return (
     <div className="flex flex-col items-center gap-3 px-6 py-10 text-center lg:py-20">
-      <p className="text-sm font-medium">{filtered ? "Nothing matches" : "No posts yet"}</p>
-      <p className="max-w-sm text-sm text-muted-foreground">{filtered ? "Try a different filter or start a new post." : "Report a bug, ask a question or suggest a change."}</p>
-      {filtered ? <Button variant="secondary" onClick={onClear}>Clear filters</Button> : null}
+      <p className="text-lg font-medium">{filtered ? "No matching posts" : "No public posts yet"}</p>
+      <p className="max-w-sm text-[15px] text-muted-foreground">{filtered ? "Try a different filter or start a new post." : "Choose New post to start the conversation."}</p>
+      {filtered ? <Link to="/feedback" className="py-3 text-link underline underline-offset-4">Clear filters</Link> : null}
     </div>
   );
 }

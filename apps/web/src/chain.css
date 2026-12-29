@@ -66,6 +66,57 @@ html[data-chain] :is(code, pre, kbd) {
   font-variant-ligatures: none;
 }
 html[data-chain] [role="dialog"] { border-radius: 16px; }
+
+/* Echo the two gold faces of the link in topic icons and selected pages. */
+html[data-chain] .topic-mark,
+html[data-chain] :is(nav[aria-label="Main navigation"], .guide-layout nav) a[aria-current="page"] {
+  background: color-mix(in oklch, #e5c45b 18%, var(--card));
+  color: var(--link);
+  font-weight: 600;
+}
+html[data-chain] .topic-mark path[opacity] {
+  fill: #e5c45b;
+  opacity: .7;
+}
+html[data-chain] .guide-search {
+  box-shadow: 0 3px 10px rgb(40 32 8 / 5%), 0 10px 30px rgb(40 32 8 / 4%);
+}
+html[data-chain] .guide-search:focus {
+  outline: 2px solid var(--link);
+  outline-offset: 3px;
+}
+html[data-chain] .guide-layout {
+  overflow-wrap: anywhere;
+}
+html[data-chain] .guide-layout :is(main, aside) a:hover {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+html[data-chain] .guide-layout nav a:focus-visible {
+  outline-offset: -2px;
+}
+html[data-chain] .guide-layout article :is(h2, h3) {
+  color: var(--foreground);
+  text-wrap: balance;
+}
+html[data-chain] .guide-layout article h2 {
+  font-size: 1.5rem;
+}
+html[data-chain] .guide-layout article aside {
+  border-color: color-mix(in oklch, #e5c45b 45%, var(--border));
+  background: color-mix(in oklch, #e5c45b 10%, var(--card));
+}
+@media (scripting: none) {
+  html[data-chain] .portal-header { position: relative; }
+  html[data-chain] .mobile-search-button,
+  html[data-chain] #help-search-input ~ :is(button, kbd) { display: none; }
+}
+@media (max-width: 63.99rem) {
+  html[data-chain] .guide-layout > aside {
+    width: min(100%, 68ch);
+    margin-inline: auto;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   html[data-chain] *, html[data-chain] *::before, html[data-chain] *::after {
     transition-duration: 0s;

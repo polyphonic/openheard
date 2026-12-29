@@ -3,23 +3,22 @@ import { useCallback } from "react";
 
 import { HelpHome } from "@/components/help/home";
 import { HelpHomeSkeleton } from "@/components/states";
-import { getHelpCenter } from "@/functions/help";
-import { pageTitleMeta } from "@/lib/chain-brand";
+import { loadHelpPage } from "@/lib/help-page";
+import { chainBuild, descriptionMeta, pageTitleMeta } from "@/lib/chain-brand";
 import { readHelpQuery } from "@/lib/portal-search";
 
 export const Route = createFileRoute("/help/")({
   validateSearch: (s: Record<string, unknown>): { q?: string } => ({ q: readHelpQuery(s.q) }),
   // Typing a search updates ?q= without refetching the whole help center.
   loaderDeps: () => ({}),
-  loader: () => getHelpCenter().catch(() => null),
+  loader: ({ location }) => loadHelpPage(readHelpQuery((location.search as { q?: unknown }).q)),
   head: ({ match }) => {
     const title = "Help center";
-    const description = "Guides and answers from the team.";
+    const description = chainBuild ? "Find Chain setup and recovery guides, check which devices are supported and troubleshoot KeePass vaults, imports, sync and AutoFill." : "Guides and answers from the team.";
     return {
       meta: [
         ...pageTitleMeta(title),
-        { name: "description", content: description },
-        { property: "og:description", content: description },
+        ...descriptionMeta(description),
         { property: "og:type", content: "website" },
         { name: "twitter:card", content: "summary" },
         ...(match.search.q ? [{ name: "robots", content: "noindex" }] : []),
@@ -37,5 +36,5 @@ function HelpPage() {
   const updateQuery = useCallback((q: string | undefined) => {
     void navigate({ to: "/help", search: { q }, replace: true, resetScroll: false });
   }, [navigate]);
-  return <HelpHome data={data} query={q} updateQuery={updateQuery} />;
+  return <HelpHome data={data.help} initialResults={data.initialResults} query={q} updateQuery={updateQuery} />;
 }

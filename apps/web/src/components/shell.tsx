@@ -1,7 +1,22 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import type { Icon } from "@phosphor-icons/react";
 
 import { cn } from "@openheard/ui/lib/utils";
+
+export function SectionHeading({ title, icon: Icon, children }: { title: string; icon: Icon; children: ReactNode }) {
+  return (
+    <div className="flex items-start gap-4 pb-2">
+      <span className="topic-mark mt-0.5 inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-link/10 text-link">
+        <Icon aria-hidden weight="duotone" className="size-7" />
+      </span>
+      <div>
+        <h1 className="text-3xl font-semibold tracking-[-0.035em] md:text-4xl">{title}</h1>
+        <p className="mt-2 max-w-[58ch] text-base leading-6 text-pretty text-muted-foreground">{children}</p>
+      </div>
+    </div>
+  );
+}
 
 // The one column every page lives on. Feed on the left, optional rail on the
 // right. Rail collapses under the feed on small screens.

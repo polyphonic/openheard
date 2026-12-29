@@ -25,11 +25,12 @@ export default function Header() {
     : pathname.startsWith("/changelog") ? "/changelog"
     : pathname.startsWith("/feedback") || pathname.startsWith("/p/") ? "/feedback" : null;
   const chain = !!data && isChainPortal(data.workspace);
-  const [menuOpen, setMenuOpen] = useState(false);
+  const searchHelp = current === "/help" || (chain && current !== "/feedback");
+  const menu = useRef<HTMLDetailsElement>(null);
   const [mobileSearch, setMobileSearch] = useState(false);
 
   useEffect(() => {
-    setMenuOpen(false);
+    if (menu.current) menu.current.open = false;
     setMobileSearch(false);
   }, [pathname]);
 
@@ -38,15 +39,15 @@ export default function Header() {
   );
 
   return (
-    <header className="sticky top-0 z-30 border-b bg-background">
-      <div className="mx-auto flex h-14 w-full max-w-[1072px] items-center justify-between px-4 md:px-8">
+    <header className="portal-header sticky top-0 z-30 border-b bg-background">
+      <div className="mx-auto flex h-16 w-full max-w-[1072px] items-center justify-between px-4 md:px-8">
         {mobileSearch && !helpHome ? (
-          <MobileSearchBar onClose={() => setMobileSearch(false)} />
+          <MobileSearchBar help={searchHelp} onClose={() => setMobileSearch(false)} />
         ) : (
           <>
             <div className="flex h-full items-center gap-3 md:gap-4">
               <Link to="/" aria-label={chain ? "Chain Support home" : "Home"} className="flex min-h-11 min-w-11 items-center gap-2 whitespace-nowrap text-[15px] font-medium tracking-[-0.01em] text-foreground">
-                <WorkspaceLogo size={chain ? 28 : 24} />
+                <WorkspaceLogo size={chain ? 32 : 24} />
                 <span className={chain ? (helpHome ? "inline" : "hidden min-[360px]:inline") : "hidden sm:inline"}>{chain ? <>Chain <span className="hidden text-muted-foreground min-[390px]:inline">Support</span></> : data?.workspace.name ?? "openheard"}</span>
               </Link>
               <span className="hidden h-4 w-px bg-input lg:block" aria-hidden />
@@ -59,7 +60,7 @@ export default function Header() {
                       to={to}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "group/nav inline-flex h-8 cursor-pointer items-center gap-[7px] rounded-md px-2.5 text-[13px] font-medium select-none transition-colors duration-150 hover:bg-accent/60",
+                        "group/nav inline-flex h-11 cursor-pointer items-center gap-[7px] rounded-md px-2.5 text-[15px] font-medium select-none transition-colors duration-150 hover:bg-accent/60",
                         active ? "text-foreground" : "text-faint hover:text-muted-foreground",
                       )}
                     >
@@ -76,58 +77,54 @@ export default function Header() {
                   <button
                     type="button"
                     onClick={() => setMobileSearch(true)}
-                    className="inline-flex size-11 items-center justify-center rounded-md text-faint hover:bg-accent hover:text-foreground md:hidden"
-                    aria-label="Search feedback"
+                    className="mobile-search-button inline-flex size-11 items-center justify-center rounded-md text-faint hover:bg-accent hover:text-foreground md:hidden"
+                    aria-label={searchHelp ? "Search help" : "Search feedback"}
                   >
                     <MagnifyingGlassIcon className="size-[18px]" />
                   </button>
-                  <Search />
+                  <Search key={current} help={searchHelp} />
                 </>
               ) : null}
               {data ? <ThemeSwitch workspaceId={data.workspace.id} fallback={data.workspace.theme === "light" ? "light" : "dark"} /> : null}
               <UserMenu />
-              <button
-                type="button"
-                onClick={() => setMenuOpen(!menuOpen)}
-                className="inline-flex size-11 items-center justify-center rounded-md text-faint hover:bg-accent hover:text-foreground lg:hidden"
-                aria-label={menuOpen ? "Close menu" : "Open menu"}
-                aria-expanded={menuOpen}
-              >
-                {menuOpen ? <XIcon className="size-[18px]" /> : <ListIcon className="size-[18px]" />}
-              </button>
+              <details ref={menu} className="group lg:hidden" onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  e.currentTarget.open = false;
+                  e.currentTarget.querySelector("summary")?.focus();
+                }
+              }}>
+                <summary className="flex size-11 cursor-pointer list-none items-center justify-center rounded-md text-faint hover:bg-accent hover:text-foreground [&::-webkit-details-marker]:hidden">
+                  <span className="sr-only">Navigation menu</span>
+                  <ListIcon aria-hidden className="size-5 group-open:hidden" />
+                  <XIcon aria-hidden className="hidden size-5 group-open:block" />
+                </summary>
+                <nav aria-label="Main navigation" className="absolute inset-x-0 top-full border-y bg-background px-4 py-2 shadow-sm">
+                  {visibleLinks.map(({ to, label }) => (
+                    <Link key={to} to={to} aria-current={current === to ? "page" : undefined}
+                      onClick={() => { if (menu.current) menu.current.open = false; }}
+                      className="flex h-11 items-center rounded-md px-3 text-base font-medium hover:bg-accent">
+                      {label}
+                    </Link>
+                  ))}
+                </nav>
+              </details>
             </div>
           </>
         )}
       </div>
-      {menuOpen && !mobileSearch ? (
-        <nav aria-label="Main navigation" className="border-t bg-background lg:hidden">
-          <div className="mx-auto flex max-w-[1072px] flex-col px-4 py-2 md:px-8">
-            {visibleLinks.map(({ to, label }) => {
-              const active = current === to;
-              return (
-                <Link
-                  key={to}
-                  to={to}
-                  aria-current={active ? "page" : undefined}
-                  onClick={() => setMenuOpen(false)}
-                  className={cn(
-                    "flex h-11 items-center gap-[7px] rounded-md px-2.5 text-[14px] font-medium transition-colors duration-150",
-                    active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  <span className={cn("size-[5px] rounded-full", active ? "bg-link" : "bg-transparent")} />
-                  {label}
-                </Link>
-              );
-            })}
-          </div>
-        </nav>
+      {!helpHome ? (
+        <noscript>
+          <form method="get" action={searchHelp ? "/help" : "/feedback"} className="flex gap-2 px-4 pb-3 md:hidden">
+            <input name="q" aria-label={searchHelp ? "Search help" : "Search posts"} className="h-11 min-w-0 flex-1 rounded-lg border bg-card px-3" />
+            <button className="px-2 text-link">Search</button>
+          </form>
+        </noscript>
       ) : null}
     </header>
   );
 }
 
-function MobileSearchBar({ onClose }: { onClose: () => void }) {
+function MobileSearchBar({ onClose, help }: { onClose: () => void; help: boolean }) {
   const navigate = useNavigate();
   const ref = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState("");
@@ -141,7 +138,7 @@ function MobileSearchBar({ onClose }: { onClose: () => void }) {
       className="flex w-full items-center gap-3"
       onSubmit={(e) => {
         e.preventDefault();
-        navigate({ to: "/feedback", search: q ? { q } : {} });
+        navigate({ to: help ? "/help" : "/feedback", search: q ? { q } : {} });
         onClose();
       }}
     >
@@ -151,9 +148,9 @@ function MobileSearchBar({ onClose }: { onClose: () => void }) {
         value={q}
         onChange={(e) => setQ(e.target.value)}
         onKeyDown={(e) => e.key === "Escape" && onClose()}
-        placeholder="Search posts"
-        aria-label="Search feedback posts"
-        className="min-w-0 flex-1 bg-transparent text-[14px] text-foreground outline-none placeholder:text-faint"
+        placeholder={help ? "Search help" : "Search posts"}
+        aria-label={help ? "Search help" : "Search feedback posts"}
+        className="min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-faint"
       />
       <button type="button" onClick={onClose} aria-label="Close search" className="inline-flex size-10 shrink-0 items-center justify-center rounded-md text-faint hover:bg-accent hover:text-foreground">
         <XIcon className="size-4" />
@@ -162,7 +159,7 @@ function MobileSearchBar({ onClose }: { onClose: () => void }) {
   );
 }
 
-function Search() {
+function Search({ help }: { help: boolean }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const ref = useRef<HTMLInputElement>(null);
@@ -185,10 +182,12 @@ function Search() {
 
   return (
     <form
+      method="get"
+      action={help ? "/help" : "/feedback"}
       className="relative hidden md:block"
       onSubmit={(e) => {
         e.preventDefault();
-        navigate({ to: "/feedback", search: q ? { q } : {} });
+        navigate({ to: help ? "/help" : "/feedback", search: q ? { q } : {} });
       }}
     >
       <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-2.5 size-[14px] -translate-y-1/2 text-faint" />
@@ -197,9 +196,10 @@ function Search() {
         value={q}
         onChange={(e) => setQ(e.target.value)}
         onKeyDown={(e) => e.key === "Escape" && (e.target as HTMLInputElement).blur()}
-        placeholder="Search posts"
-        aria-label="Search feedback posts"
-        className="h-8 w-[220px] rounded-lg border bg-card pr-9 pl-8 text-[13px] text-foreground outline-none transition-colors placeholder:text-faint focus:border-ring/60 focus:ring-1 focus:ring-ring/40"
+        name="q"
+        placeholder={help ? "Search help" : "Search posts"}
+        aria-label={help ? "Search help" : "Search feedback posts"}
+        className="h-10 w-[170px] rounded-xl border bg-card pr-9 pl-8 text-sm text-foreground outline-none transition-colors placeholder:text-faint focus:border-ring/60 focus:ring-1 focus:ring-ring/40 xl:w-[220px]"
       />
       <Kbd className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2">/</Kbd>
     </form>
