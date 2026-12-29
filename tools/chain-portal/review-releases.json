@@ -1,0 +1,12 @@
+[
+  {
+    "tag_name": "v0.5.0-beta.2",
+    "name": "Chain CLI 0.5.0-beta.2",
+    "html_url": "https://github.com/polyphonic/chain/releases/tag/v0.5.0-beta.2",
+    "draft": false,
+    "prerelease": true,
+    "immutable": true,
+    "published_at": "2026-12-26T23:35:53Z",
+    "body": "## Larger KeePass attachments and private key backups\n\nYou can now import a file up to 16 MiB as a separate item in a KeePass database. Chain stores it as a native KeePass attachment. In a Chain vault in iCloud Keychain, the limit is 16 KiB per file.\n\nUse chain key import to back up an OpenSSH private key or an OpenPGP export. Chain leaves the original in place. Saving a backup gives no one permission to sign with it.\n\nThe terminal keeps your selection when you search for a login. If another app changes an open KeePass file, Chain checks for changes before saving so it won’t overwrite the newer copy.\n\nApple build 16"
+  }
+]

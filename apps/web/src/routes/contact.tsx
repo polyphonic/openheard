@@ -1,10 +1,10 @@
 import { createFileRoute, Link, useLoaderData } from "@tanstack/react-router";
 
 import { SupportLink } from "@/components/help/portal-links";
-import { chainBuild, pageTitleMeta } from "@/lib/chain-brand";
+import { chainBuild, descriptionMeta, pageTitleMeta } from "@/lib/chain-brand";
 
 export const Route = createFileRoute("/contact")({
-  head: () => ({ meta: chainBuild ? pageTitleMeta("Contact") : [{ title: "Contact Chain Support" }] }),
+  head: () => ({ meta: chainBuild ? [...pageTitleMeta("Contact"), ...descriptionMeta("Report a problem to Chain privately and find out what to include without sharing vault contents.")] : [{ title: "Contact Chain Support" }] }),
   component: Contact,
 });
 

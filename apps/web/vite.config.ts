@@ -9,6 +9,7 @@ const local = process.env.OPENHEARD_LOCAL === "1";
 export default defineConfig(({ mode }): UserConfig => {
   const chainWorker = mode === "chain-preview" || mode === "chain-production";
   if (chainWorker && local) throw new Error("Chain must use Cloudflare bindings");
+  if (mode === "chain-local" && !local) throw new Error("Chain local review requires SQLite");
   return {
     ...(chainWorker ? {
       envDir: false,

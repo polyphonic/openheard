@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { copyFile, mkdir, mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
+import { appendFile, copyFile, mkdir, mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -44,6 +44,8 @@ export async function build(config, mode, target) {
   await mkdir(bundle, { recursive: true });
   await copyFile(join(server, "server.js"), join(bundle, "server.js"));
   await copyFile(join(here, "worker.mjs"), join(bundle, "worker.mjs"));
+  await copyFile(join(here, "../chain-portal/releases.mjs"), join(bundle, "releases.mjs"));
+  await copyFile(join(here, "../chain-portal/release-hook.mjs"), join(bundle, "release-hook.mjs"));
   await copyFile(join(here, target), join(bundle, "target.mjs"));
   // Package the renderer as a compiled Worker module. No runtime font or SVG downloads.
   const requireWeb = createRequire(join(web, "package.json"));
@@ -61,6 +63,8 @@ export async function build(config, mode, target) {
     const rules = await readFile(robots, "utf8");
     assert.match(rules, /^Sitemap: \/sitemap\.xml$/m);
     await writeFile(robots, rules.replace(/^Sitemap: \/sitemap\.xml$/m, `Sitemap: ${ORIGIN}/sitemap.xml`));
+  } else {
+    await writeFile(join(client, "robots.txt"), "User-agent: *\nDisallow: /\n");
   }
   await copyFile(join(client, "chain/favicon.png"), join(client, "favicon.png"));
   await copyFile(join(client, "chain/link-gold.svg"), join(client, "mark.svg"));
@@ -71,10 +75,13 @@ export async function build(config, mode, target) {
     !marketingAssets.test(path.replace(/^\//, "")) &&
     !path.split("/").some((component) => component.startsWith(".")) && !path.endsWith(".map"),
   });
-  await writeRootConfig({ root, buildContext: { mode: mode, isPreview: false } });
+  const isPreview = mode === "chain-preview";
+  assert.ok(isPreview || mode === "chain-production");
+  await writeRootConfig({ root, buildContext: { mode, isPreview } });
   await writeWorkerConfig({ root, config, manifest: {
     type: "complete", mainModule: "worker.mjs", modules: {
-      "worker.mjs": { type: "esm" }, "target.mjs": { type: "esm" }, "server.js": { type: "esm" },
+      "worker.mjs": { type: "esm" }, "target.mjs": { type: "esm" }, "server.js": { type: "esm" }, "releases.mjs": { type: "esm" },
+      "release-hook.mjs": { type: "esm" },
       "share.mjs": { type: "esm" }, "resvg.mjs": { type: "esm" }, "resvg.wasm": { type: "wasm" },
       "geist.ttf": { type: "data" }, "mark.svg": { type: "text" },
     },
@@ -88,7 +95,14 @@ export async function build(config, mode, target) {
   assert.equal(manifest.mainModule, "worker.mjs");
   // Never run the CLI without --dry-run here. No auth/home is inherited; even an
   // unexpected Cloudflare API request is pointed at a closed loopback endpoint.
-  run(join(kit, "node_modules/.bin/cf"), ["deploy", "--dry-run", "--prebuilt", "--worker", config.name, "--mode", mode, "--provision=false"], root);
+  const command = isPreview
+    ? ["previews", "deploy", "--preview-name", "development"]
+    : ["deploy", "--provision=false"];
+  run(join(kit, "node_modules/.bin/cf"), [...command, "--dry-run", "--prebuilt", "--worker", config.name, "--mode", mode], root);
 
+  if (process.env.GITHUB_ACTIONS === "true" && process.env.GITHUB_OUTPUT) {
+    assert.doesNotMatch(root, /[\r\n]/);
+    await appendFile(process.env.GITHUB_OUTPUT, `root=${root}\n`);
+  }
   return { Miniflare, built, root, repo, revision };
 }

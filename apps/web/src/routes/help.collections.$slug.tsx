@@ -2,10 +2,11 @@ import { ArrowRightIcon } from "@phosphor-icons/react";
 import { Link, createFileRoute, notFound } from "@tanstack/react-router";
 
 import { HelpIconBox } from "@/components/help/bits";
+import { HelpSchema } from "@/components/help/structured-data";
 import { CollectionNav, HelpLayout, MobileNav, StillStuck } from "@/components/help/layout";
 import { ErrorState, HelpArticleSkeleton } from "@/components/states";
 import { getHelpCollection } from "@/functions/help";
-import { pageTitleMeta } from "@/lib/chain-brand";
+import { descriptionMeta, pageTitleMeta } from "@/lib/chain-brand";
 
 export const Route = createFileRoute("/help/collections/$slug")({
   loader: async ({ params }) => {
@@ -14,14 +15,14 @@ export const Route = createFileRoute("/help/collections/$slug")({
     return data;
   },
   head: ({ loaderData }) => {
-    if (!loaderData) return {};
+    if (!loaderData) return { meta: [{ name: "robots", content: "noindex" }] };
     const { title, description } = loaderData.collection;
     const desc = description ?? `Help articles about ${title.toLowerCase()}.`;
     return {
       meta: [
         ...pageTitleMeta(title, `${title} · Help center`),
-        { name: "description", content: desc },
-        { property: "og:description", content: desc },
+        ...descriptionMeta(desc),
+        ...(!loaderData.collection.articles.length ? [{ name: "robots", content: "noindex" }] : []),
         { property: "og:type", content: "website" },
         { name: "twitter:card", content: "summary" },
       ],
@@ -37,8 +38,9 @@ function CollectionPage() {
   const n = collection.articles.length;
   return (
     <HelpLayout nav={<CollectionNav nav={nav} collection={collection.slug} />} mobileNav={nav.length ? <MobileNav nav={nav} value={`c:${collection.slug}`} /> : null} rail={<StillStuck />}>
+      {n ? <HelpSchema collection={collection} description={collection.description ?? `Help articles about ${collection.title.toLowerCase()}.`} /> : null}
       <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-[13px] text-faint">
-        <Link to="/help" className="hover:text-muted-foreground">
+        <Link to="/help" activeOptions={{ exact: true }} className="hover:text-link hover:underline">
           Help
         </Link>
         <span aria-hidden>/</span>

@@ -6,7 +6,7 @@ export const HELP_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 // Collection icons. Stored by name; components/help-icon.tsx maps each to a
 // Phosphor glyph.
-export const HELP_ICONS = ["book", "rocket", "card", "plug", "shield", "gear", "users", "chat", "lightbulb", "code"] as const;
+export const HELP_ICONS = ["book", "rocket", "card", "plug", "shield", "gear", "users", "chat", "lightbulb", "code", "vault", "groups", "sync", "key", "recovery", "devices"] as const;
 export type HelpIcon = (typeof HELP_ICONS)[number];
 
 // "How do I export my data?" -> "how-do-i-export-my-data". Accents fold to
@@ -47,7 +47,9 @@ const STOP_WORDS = new Set(
 // words, no duplicates, at most `max`. A query made only of stop words falls
 // back to its longest word so "how" still searches for something.
 export function searchTerms(q: string, max = 6): string[] {
-  const words = q.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").match(/[\p{L}\p{N}]+/gu) ?? [];
+  // Keep dotted versions together: a search for KDBX 4.1 should distinguish
+  // it from 4.0, even though single digits normally drop out of a query.
+  const words = q.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").match(/\d+(?:\.\d+)+|[\p{L}\p{N}]+/gu) ?? [];
   const useful = [...new Set(words.filter((w) => w.length >= 2 && !STOP_WORDS.has(w)))];
   if (useful.length) return useful.slice(0, max);
   const longest = words.sort((a, b) => b.length - a.length)[0];

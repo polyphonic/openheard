@@ -1,4 +1,5 @@
 import type { Icon } from "@phosphor-icons/react";
+import { ArrowsClockwiseIcon, DevicesIcon, FoldersIcon, KeyIcon, LifebuoyIcon, VaultIcon } from "@phosphor-icons/react";
 import { BookOpenIcon, ChatCircleIcon, CodeIcon, CreditCardIcon, GearIcon, InfoIcon, LightbulbIcon, PlugsIcon, RocketIcon, ShieldCheckIcon, UsersIcon } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
 import { Fragment, type ReactNode } from "react";
@@ -19,18 +20,24 @@ const ICONS: Record<HelpIconName, Icon> = {
   chat: ChatCircleIcon,
   lightbulb: LightbulbIcon,
   code: CodeIcon,
+  vault: VaultIcon,
+  groups: FoldersIcon,
+  sync: ArrowsClockwiseIcon,
+  key: KeyIcon,
+  recovery: LifebuoyIcon,
+  devices: DevicesIcon,
 };
 
 export function HelpIcon({ name, className }: { name: string | null | undefined; className?: string }) {
   const I = ICONS[(name ?? "book") as HelpIconName] ?? BookOpenIcon;
-  return <I className={className} />;
+  return <I aria-hidden weight="duotone" className={className} />;
 }
 
 // The square the collection icon sits in on the help home and collection page.
 export function HelpIconBox({ name, className }: { name: string | null | undefined; className?: string }) {
   return (
-    <span className={cn("inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-input bg-card text-foreground", className)}>
-      <HelpIcon name={name} className="size-4" />
+    <span className={cn("topic-mark inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-link/10 text-link", className)}>
+      <HelpIcon name={name} className="size-6" />
     </span>
   );
 }

@@ -1,19 +1,18 @@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@openheard/ui/components/dialog";
 import { Input } from "@openheard/ui/components/input";
 import { Textarea } from "@openheard/ui/components/textarea";
-import { ArrowRightIcon, RssIcon, TrashIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon, NewspaperIcon, RssIcon, TrashIcon } from "@phosphor-icons/react";
 import { Link, createFileRoute, useLoaderData, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@openheard/ui/components/button";
-import { SkeletonSwap } from "@/components/interior/skeleton-swap";
-import { RailLabel, Shell } from "@/components/shell";
+import { RailLabel, SectionHeading, Shell } from "@/components/shell";
 import { ChangelogSkeleton, ErrorState } from "@/components/states";
 import { deleteChangelog, listChangelog, saveChangelog } from "@/functions/changelog";
 import { subscribeChangelog } from "@/functions/notifications";
 import { searchPosts } from "@/functions/posts";
-import { chainBuild, pageTitleMeta } from "@/lib/chain-brand";
+import { chainBuild, descriptionMeta, pageTitleMeta } from "@/lib/chain-brand";
 import { cn } from "@openheard/ui/lib/utils";
 
 export const Route = createFileRoute("/changelog")({
@@ -21,6 +20,7 @@ export const Route = createFileRoute("/changelog")({
   head: () => ({
     meta: [
       ...pageTitleMeta("Changelog"),
+      ...(chainBuild ? descriptionMeta("Read Chain release notes by version and date. Check which fixes and compatibility changes have shipped.") : []),
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -33,7 +33,7 @@ export const Route = createFileRoute("/changelog")({
 type Entry = Awaited<ReturnType<typeof listChangelog>>[number];
 
 function shortDate(d: Date | string | number) {
-  return new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 }
 
 function ChangelogPage() {
@@ -43,8 +43,6 @@ function ChangelogPage() {
   const admin = root.user?.role === "admin";
   const [editing, setEditing] = useState<Entry | null | "new">(null);
   const published = entries.filter((e) => e.publishedAt).length;
-  const [ready, setReady] = useState(false);
-  useEffect(() => setReady(true), []);
 
   const rail = (
     <>
@@ -53,7 +51,7 @@ function ChangelogPage() {
           New entry
         </Button>
       ) : (
-        <Button full arrow size="lg" onClick={() => router.navigate({ to: "/feedback" })} className="brand-cta">
+        <Button full arrow size="lg" nativeButton={false} render={<Link to="/feedback" />} className="brand-cta">
           View feedback
         </Button>
       )}
@@ -71,24 +69,19 @@ function ChangelogPage() {
   );
 
   return (
-    <SkeletonSwap ready={ready} skeleton={<ChangelogSkeleton />}>
     <Shell rail={rail}>
-      <div className="flex items-end justify-between">
-        <h1 className="text-xl font-semibold tracking-[-0.02em]">What shipped</h1>
-        <span className="text-xs text-faint tabular-nums">
-          {published} {published === 1 ? "release" : "releases"}
-        </span>
-      </div>
+      <SectionHeading title="Changelog" icon={NewspaperIcon}>
+        {published ? "Release notes and compatibility changes by version." : "Release notes will appear here."}
+      </SectionHeading>
 
       {entries.length === 0 ? (
         <div className="px-6 py-20 text-center">
-          <p className="text-[14px] font-semibold">Nothing shipped yet</p>
-          <p className="mt-1 text-sm text-muted-foreground">{admin ? "Write the first entry when you release something." : "Check back after the next release."}</p>
+          <p className="text-base text-muted-foreground">{admin ? "Choose New entry to write the first release note." : <>Looking for planned changes? <a className="text-link underline" href="/roadmap">See the roadmap</a>.</>}</p>
         </div>
       ) : (
         <div className="flex flex-col">
           {entries.map((e) => (
-            <article key={e.id} className="flex flex-col gap-4 border-b py-7 first:pt-2 md:flex-row md:gap-8">
+            <article key={e.id} id={`release-${e.id}`} className="flex scroll-mt-24 flex-col gap-4 border-t py-7 md:flex-row md:gap-8">
               <div className="flex shrink-0 flex-wrap items-center gap-2.5 md:w-24 md:flex-col md:items-start md:pt-1">
                 {chainBuild && e.author ? <span className="text-xs font-medium text-muted-foreground">{e.author.name}</span> : null}
                 <span className="text-[12px] text-faint tabular-nums">{shortDate(e.publishedAt ?? e.createdAt)}</span>
@@ -97,7 +90,7 @@ function ChangelogPage() {
               </div>
               <div className="flex min-w-0 flex-1 flex-col gap-3">
                 <div className="flex items-start justify-between gap-3">
-                  <h2 className="text-lg font-semibold tracking-[-0.015em]">{e.title}</h2>
+                  <h2 className="min-w-0 text-xl font-semibold tracking-tight wrap-anywhere"><a className="hover:underline" href={`#release-${e.id}`}>{e.title}</a></h2>
                   {admin ? (
                     <span className="flex shrink-0 gap-1">
                       <button type="button" onClick={() => setEditing(e)} className="rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground">
@@ -114,7 +107,7 @@ function ChangelogPage() {
                     </span>
                   ) : null}
                 </div>
-                {e.body ? <div className="whitespace-pre-wrap text-[14px] leading-[1.6] text-muted-foreground">{e.body}</div> : null}
+                {e.body ? <ReleaseBody entry={e} /> : null}
                 {e.posts.length ? (
                   <div className="flex flex-wrap items-center gap-1.5 pt-1">
                     <span className="mr-1 text-xs text-faint">Shipped from</span>
@@ -139,7 +132,19 @@ function ChangelogPage() {
 
       {admin ? <EntryDialog entry={editing} onClose={() => setEditing(null)} /> : null}
     </Shell>
-    </SkeletonSwap>
+  );
+}
+
+function ReleaseBody({ entry }: { entry: Entry }) {
+  // Keep editorial copy plain text. Only turn the matching CLI source line into a link.
+  const url = `https://github.com/polyphonic/chain/releases/tag/v${entry.version}`;
+  const linked = chainBuild && entry.version && /^\d+\.\d+\.\d+(-[a-z0-9.-]+)?$/i.test(entry.version)
+    && (entry.body === url || entry.body.endsWith(`\n${url}`));
+  return (
+    <div className="text-base leading-relaxed whitespace-pre-wrap wrap-anywhere text-foreground/90">
+      {linked ? entry.body.slice(0, -url.length).trimEnd() : entry.body}
+      {linked ? <a className="mt-3 block w-fit text-link underline underline-offset-4" href={url}>View {entry.version} on GitHub</a> : null}
+    </div>
   );
 }
 

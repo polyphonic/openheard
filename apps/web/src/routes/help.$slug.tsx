@@ -5,10 +5,11 @@ import { toast } from "sonner";
 
 import { Avatar } from "@/components/bits";
 import { HelpLabel, Markdown } from "@/components/help/bits";
+import { HelpSchema } from "@/components/help/structured-data";
 import { CollectionNav, HelpLayout, MobileNav, StillStuck, Toc } from "@/components/help/layout";
 import { ErrorState, HelpArticleSkeleton } from "@/components/states";
 import { getHelpArticle, voteHelpArticle } from "@/functions/help";
-import { pageTitleMeta } from "@/lib/chain-brand";
+import { descriptionMeta, pageTitleMeta } from "@/lib/chain-brand";
 import { parseMarkdown, readingMinutes, tableOfContents } from "@/lib/help";
 import { longDate } from "@/lib/time";
 import { cn } from "@openheard/ui/lib/utils";
@@ -20,13 +21,12 @@ export const Route = createFileRoute("/help/$slug")({
     return data;
   },
   head: ({ loaderData }) => {
-    if (!loaderData) return {};
+    if (!loaderData) return { meta: [{ name: "robots", content: "noindex" }] };
     const { title, excerpt } = loaderData.article;
     return {
       meta: [
         ...pageTitleMeta(title),
-        { name: "description", content: excerpt },
-        { property: "og:description", content: excerpt },
+        ...descriptionMeta(excerpt || `Read ${title} in the help center.`),
         { property: "og:type", content: "article" },
         { name: "twitter:card", content: "summary" },
         ...(loaderData.article.status === "draft" ? [{ name: "robots", content: "noindex" }] : []),
@@ -58,7 +58,7 @@ function ArticlePage() {
   return (
     <HelpLayout
       nav={<CollectionNav nav={nav} collection={collection?.slug ?? null} article={article.slug} />}
-      mobileNav={nav.length ? <MobileNav nav={nav} value={`a:${article.slug}`} current={article.title} /> : null}
+      mobileNav={nav.length ? <MobileNav nav={nav} value={`a:${article.slug}`} /> : null}
       rail={
         <>
           <Toc items={toc} />
@@ -67,8 +67,9 @@ function ArticlePage() {
       }
     >
       <article className="flex flex-col">
+        {article.status === "published" ? <HelpSchema collection={collection} article={article} description={article.excerpt || `Read ${article.title} in the help center.`} /> : null}
         <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-faint">
-          <Link to="/help" className="hover:text-muted-foreground">
+          <Link to="/help" activeOptions={{ exact: true }} className="hover:text-link hover:underline">
             Help
           </Link>
           <span aria-hidden>/</span>
@@ -80,7 +81,7 @@ function ArticlePage() {
               <span aria-hidden>/</span>
             </>
           ) : null}
-          <span className="truncate text-muted-foreground" aria-current="page">
+          <span className="text-muted-foreground" aria-current="page">
             {article.title}
           </span>
         </nav>
@@ -89,7 +90,7 @@ function ArticlePage() {
           <p className="mt-5 self-start rounded-md border border-dashed border-input px-2 py-0.5 text-[12px] text-faint">Draft · only the team can see this</p>
         ) : null}
 
-        <h1 className="mt-4 text-[28px] leading-[1.2] font-semibold tracking-[-0.025em] md:text-[32px]">{article.title}</h1>
+        <h1 className="mt-5 text-3xl leading-[1.15] font-semibold tracking-[-0.035em] text-balance md:text-[40px]">{article.title}</h1>
         {article.excerpt ? <p className="mt-3 text-[18px] leading-[1.55] text-muted-foreground">{article.excerpt}</p> : null}
         <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 border-b pb-7">
           {article.author ? (
@@ -102,7 +103,13 @@ function ArticlePage() {
           <span className="text-[12px] text-faint tabular-nums">{readingMinutes(article.body)} min read</span>
         </div>
 
-        {blocks.length ? <Markdown blocks={blocks} className="mt-8" /> : <p className="mt-8 text-muted-foreground">This article has no body yet.</p>}
+        {toc.length > 1 ? (
+          <details className="mt-3 text-base lg:hidden">
+            <summary className="cursor-pointer py-3 font-medium text-link">On this page</summary>
+            {toc.map((item) => <a key={item.id} className="block py-3 underline underline-offset-4" href={`#${item.id}`}>{item.text}</a>)}
+          </details>
+        ) : null}
+        {blocks.length ? <Markdown blocks={blocks} className="mt-7 text-[17px] text-foreground/90" /> : <p className="mt-8 text-muted-foreground">This article has no body yet.</p>}
 
         {article.status === "published" ? <Helpful articleId={article.id} /> : null}
 
@@ -112,9 +119,9 @@ function ArticlePage() {
             <ul className="flex flex-col">
               {article.related.map((r) => (
                 <li key={r.slug}>
-                  <Link to="/help/$slug" params={{ slug: r.slug }} className="group/r flex h-12 items-center justify-between gap-4 border-b text-[15px] text-foreground/90 hover:text-foreground">
-                    <span className="truncate">{r.title}</span>
-                    {r.collection ? <span className="shrink-0 text-[12px] text-faint group-hover/r:text-muted-foreground">{r.collection}</span> : null}
+                  <Link to="/help/$slug" params={{ slug: r.slug }} className="group/r flex min-h-12 items-center justify-between gap-4 border-b py-3 text-base text-link hover:underline">
+                    <span>{r.title}</span>
+                    {r.collection ? <span className="hidden shrink-0 text-xs text-faint sm:inline">{r.collection}</span> : null}
                   </Link>
                 </li>
               ))}

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { generateKeyPairSync, sign } from "node:crypto";
+import { createHmac, generateKeyPairSync, sign } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 
@@ -7,14 +7,21 @@ export async function smoke({ Miniflare, built, origin, repo, revision, producti
   const { config: { manifest, ...config }, bundleDir, assetsDir } = built;
   const env = config.env;
   const site = production ? "https://chainpasswords.com" : "https://dev.chainpasswords.com";
+  assert.equal(config.name, "chain-support");
+  assert.equal(config.domains, undefined);
+  assert.equal(config.workersDev, false);
+  assert.equal(config.previewUrls, false);
   if (production) {
-    assert.equal(config.name, "chain-support");
-    assert.equal(config.domains, undefined);
     assert.equal(env.CF_ACCESS_AUD, undefined);
     assert.equal(env.CF_ACCESS_TEAM_DOMAIN, undefined);
     assert.deepEqual(env.GOOGLE_CLIENT_ID, { type: "secret" });
     assert.deepEqual(env.GOOGLE_CLIENT_SECRET, { type: "secret" });
   } else {
+    assert.equal(origin, "https://dev.support.chainpasswords.com");
+    assert.equal(env.DB.name, "chain-support-dev");
+    assert.equal(env.DB.id, "c8a3c88e-f158-429b-bd63-2c5b92d44cab");
+    assert.equal(env.UPLOADS.name, "polyphonic-chain-support-preview");
+    assert.equal(env.GOOGLE_CLIENT_SECRET, undefined);
     assert.deepEqual(env.CF_ACCESS_AUD, { type: "secret" });
     assert.equal(env.CF_ACCESS_TEAM_DOMAIN.value, "polyphonic.cloudflareaccess.com");
   }
@@ -31,6 +38,10 @@ export async function smoke({ Miniflare, built, origin, repo, revision, producti
   const modules = Object.fromEntries(await Promise.all(Object.entries(manifest.modules).map(async ([path, module]) =>
     [path, { ...module, contents: await readFile(join(bundleDir, path), ["wasm", "data"].includes(module.type) ? null : "utf8") }],
   )));
+  const enabled = production && env.SUPPORT_RELEASE_DRAFTS.value === "true";
+  assert.equal(config.triggers, undefined);
+  assert.deepEqual(env.CHAIN_RELEASE_WEBHOOK_SECRET, enabled ? { type: "secret" } : undefined);
+  const hookSecret = "disposable-release-signature-fixture-only";
   const app = new Miniflare({
     host: "127.0.0.1",
     cf: false,
@@ -43,6 +54,7 @@ export async function smoke({ Miniflare, built, origin, repo, revision, producti
         env: {
           ...env,
           BETTER_AUTH_SECRET: { type: "text", value: "local-smoke-only-not-a-deployment-secret" },
+          ...(enabled ? { CHAIN_RELEASE_WEBHOOK_SECRET: { type: "text", value: hookSecret } } : {}),
           ...(production ? {
             GOOGLE_CLIENT_ID: { type: "text", value: "fixture" },
             GOOGLE_CLIENT_SECRET: { type: "text", value: "fixture" },
@@ -86,6 +98,37 @@ export async function smoke({ Miniflare, built, origin, repo, revision, producti
     assert.equal(bindings.BETTER_AUTH_URL, origin);
 
     const request = (host, path) => app.dispatchFetch(`${host}${path}`, { redirect: "manual" });
+    const [release] = JSON.parse(await readFile(join(repo, "tools/chain-portal/review-releases.json"), "utf8"));
+    const payload = JSON.stringify({
+      action: "published", repository: { id: 1479995665, full_name: "polyphonic/chain", private: false }, release,
+    });
+    const signature = `sha256=${createHmac("sha256", hookSecret).update(payload).digest("hex")}`;
+    const deliver = (host, body) => app.dispatchFetch(`${host}/api/hooks/chain-release`, {
+      method: "POST", redirect: "manual", body,
+      headers: { "content-type": "application/json", "x-github-event": "release", "x-hub-signature-256": signature },
+    });
+    assert.equal((await deliver("https://alternate.example", payload)).status, 404);
+    assert.equal((await deliver(origin, payload + " ")).status, enabled ? 401 : 404);
+    const received = await deliver(origin, payload);
+    assert.equal(received.status, enabled ? 201 : 404);
+    assert.equal(received.headers.get("cache-control"), "private, no-store");
+    assert.match(received.headers.get("x-robots-tag"), /noindex/);
+    assert.equal((await deliver(origin, payload)).status, enabled ? 204 : 404);
+    const { results: notes } = await db.prepare("SELECT published_at, emailed_at FROM changelog_entry WHERE version='0.5.0-beta.2'").all();
+    assert.deepEqual(notes, enabled ? [{ published_at: null, emailed_at: null }] : []);
+    for (const path of ["/changelog", "/changelog.rss", "/widget?tab=changelog"]) {
+      const response = await request(origin, path);
+      assert.equal(response.status, 200, path);
+      assert.ok(!(await response.text()).includes(release.tag_name.slice(1)), path);
+    }
+    const rules = await (await request(origin, "/robots.txt")).text();
+    if (production) assert.ok(rules.includes(`Sitemap: ${origin}/sitemap.xml`));
+    else assert.equal(rules.trim(), "User-agent: *\nDisallow: /");
+    for (const path of ["/help", "/help/collections/getting-started", "/help/install-chain"]) {
+      const redirect = await request(origin, `${path}/?ref=example`);
+      assert.equal(redirect.status, 308);
+      assert.equal(redirect.headers.get("location"), `${origin}${path}?ref=example`);
+    }
     for (const path of ["/", "/favicon.png", "/favicon.ico", "/landing", "/favicon.svg", "/chain/link-gold.svg"]) {
       const denied = await request("https://alternate.example", path);
       assert.equal(denied.status, 404);
@@ -130,7 +173,8 @@ export async function smoke({ Miniflare, built, origin, repo, revision, producti
       assert.equal((await request(origin, path)).status, 404);
     }
     await db.prepare("INSERT INTO post(id,board_id,title,body,status) VALUES(42,'features',?,'Not for a card','review')")
-      .bind("Pin a folder to the sidebar").run();
+      .bind("Pin a group to the sidebar").run();
+    assert.ok(!(await (await request(origin, "/sitemap.xml")).text()).includes("/p/42"));
     const card = "/og/p/42.png";
     assert.equal((await request(origin, card)).status, 404);
     await db.prepare("UPDATE post SET status='planned',vote_count=12 WHERE id=42").run();
@@ -144,7 +188,8 @@ export async function smoke({ Miniflare, built, origin, repo, revision, producti
       assert.ok(head.includes(`="${field}" content="${origin}${card}"`), field);
     }
     assert.ok(head.includes(`property="og:url" content="${origin}/p/42"`));
-    assert.ok(head.includes("Chain Support · Pin a folder to the sidebar"));
+    assert.ok(head.includes("Chain Support · Pin a group to the sidebar"));
+    assert.ok((await (await request(origin, "/sitemap.xml")).text()).includes("/p/42"));
     assert.ok(!head.includes("Not for a card"));
     await db.prepare("UPDATE post SET title=? WHERE id=42").bind("A&B <sample> " + "W".repeat(140)).run();
     assert.notDeepEqual(await png(card), preview);
@@ -174,6 +219,11 @@ export async function smoke({ Miniflare, built, origin, repo, revision, producti
     for (const [path, title] of Object.entries(titles)) {
       const response = await request(origin, path);
       assert.equal(response.status, 200, path);
+      if (!production || path === "/contact" || path.startsWith("/widget")) {
+        assert.match(response.headers.get("x-robots-tag") ?? "", /noindex/, path);
+      } else {
+        assert.equal(response.headers.has("x-robots-tag"), false, path);
+      }
       const html = await response.text();
       assert.deepEqual(html.match(/<title>[^<]*<\/title>/g), [`<title>${title}</title>`], path);
       assert.match(html, /<html[^>]*data-chain/, path);
@@ -199,6 +249,49 @@ export async function smoke({ Miniflare, built, origin, repo, revision, producti
       } else {
         assert.equal(response.headers.get("x-frame-options"), "DENY");
       }
+    }
+    // Exercise both stages against disposable Miniflare data only. An editor
+    // can paste HTML-like text into any title without ending the JSON-LD script.
+    await db.exec("INSERT INTO help_collection (workspace_id,slug,title) VALUES ('default','reading','Reading'),('default','unlisted','Unlisted')");
+    const add = (topic, slug, title, status) => db.prepare(`INSERT INTO help_article (workspace_id,collection_id,slug,title,excerpt,body,status)
+      SELECT 'default',id,?,?,'Read a sample.','Find sampleword in the text.',? FROM help_collection WHERE slug=?`)
+      .bind(slug, title, status, topic).run();
+    await add("reading", "sample-guide", "Sample </script> guide", "published");
+    await add("unlisted", "private-draft", "Hidden sampleword", "draft");
+    const sitemap = await (await request(origin, "/sitemap.xml")).text();
+    assert.doesNotMatch(sitemap, /private-draft|unlisted|\/contact|\/widget|\/dashboard|\/login|<loc>[^<]*\?/);
+    for (const path of ["/help", "/feedback", "/help/collections/reading", "/help/sample-guide"]) {
+      assert.ok(sitemap.includes(`<loc>${origin}${path}</loc>`), path);
+    }
+    for (const path of ["/help/private-draft", "/help/collections/unlisted"]) {
+      const missing = await request(origin, path);
+      assert.equal(missing.status, 404, path);
+      assert.match(missing.headers.get("x-robots-tag") ?? "", /noindex/);
+      assert.doesNotMatch(await missing.text(), /Hidden sampleword|application\/ld\+json/);
+    }
+    for (const [path, type] of [["/help/collections/reading", "CollectionPage"], ["/help/sample-guide", "TechArticle"]]) {
+      const response = await request(origin, path);
+      const html = await response.text();
+      assert.equal(response.status, 200);
+      assert.ok(html.includes(`rel="canonical" href="${origin}${path}"`));
+      assert.equal(html.includes('name="robots" content="noindex'), !production);
+      assert.doesNotMatch(html, /Hidden sampleword|private-draft/);
+      const [trail, entity] = JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1])["@graph"];
+      assert.equal(trail["@type"], "BreadcrumbList");
+      assert.equal(trail.itemListElement.at(-1).item, origin + path);
+      assert.equal(entity["@type"], type);
+      assert.equal(entity.url, origin + path);
+      if (type === "TechArticle") assert.equal(entity.headline, "Sample </script> guide");
+    }
+    for (const path of ["/help?q=sampleword", "/?query=sampleword"]) {
+      const response = await request(origin, path);
+      assert.equal(response.status, 200);
+      assert.match(response.headers.get("x-robots-tag") ?? "", /noindex/);
+      assert.equal(response.headers.get("cache-control"), "private, no-store");
+      assert.equal(response.headers.has("x-cache"), false);
+      const html = await response.text();
+      assert.match(html, /<a[^>]+data-help-hit[^>]+href="\/help\/sample-guide"/);
+      assert.doesNotMatch(html, /private-draft|Hidden sampleword/);
     }
     assert.equal(await db.prepare("SELECT count(*) AS n FROM user").first("n"), 0);
     const page = await request(origin, "/login");

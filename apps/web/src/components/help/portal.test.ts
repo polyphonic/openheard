@@ -54,6 +54,10 @@ describe("support portal", () => {
     expect(within(main).getAllByRole("link", { name: "support@chainpasswords.com" })[0]?.getAttribute("href")).toBe("mailto:support@chainpasswords.com");
     expect(within(screen.getByRole("contentinfo")).getByRole("link", { name: "Corresponding source (AGPL)" }).getAttribute("href")).toBe("https://github.com/polyphonic/openheard");
     const input = screen.getByRole("textbox", { name: "Search help articles and FAQs" });
+    const form = screen.getByRole("search", { name: "Help search" });
+    expect(form.getAttribute("method")).toBe("get");
+    expect(form.getAttribute("action")).toBe("/help");
+    expect(input.getAttribute("name")).toBe("q");
     fireEvent.change(input, { target: { value: "email" } });
     expect(await screen.findByText("How do I get help with a problem?")).toBeTruthy();
     expect(screen.queryByText("Where can I suggest an improvement?")).toBeNull();

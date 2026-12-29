@@ -14,7 +14,7 @@ test("Access probe checks the fixed host, including assets and API, without foll
     seen.push(new URL(url).pathname);
     return Response.redirect(challenge, 302);
   });
-  assert.deepEqual(seen, ["/", "/login", "/widget", "/favicon.svg", "/api/auth/get-session"]);
+  assert.deepEqual(seen, ["/", "/help", "/help/install-chain", "/help/collections/getting-started", "/sitemap.xml", "/login", "/widget", "/favicon.svg", "/api/auth/get-session"]);
 });
 
 test("Access probe rejects a public asset, a normal site redirect and a wrong Access team", async () => {

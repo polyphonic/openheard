@@ -17,6 +17,7 @@ describe("public portal URL search", () => {
 
   it("trims article queries and honors the native search limit", () => {
     expect(readHelpQuery("   ")).toBeUndefined();
+    expect(readHelpQuery(4.1)).toBe("4.1");
     expect(readHelpQuery(` ${"x".repeat(130)} `)).toBe("x".repeat(120));
   });
 });

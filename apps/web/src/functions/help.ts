@@ -52,7 +52,7 @@ export const getHelpCollection = createServerFn({ method: "GET" })
   .handler(async ({ data, context }) => {
     const db = createDb();
     const [collection, nav] = await Promise.all([helpCollectionBySlug(db, context.workspace.id, data.slug), helpNav(db, context.workspace.id)]);
-    if (!collection) return null;
+    if (!collection || (!collection.articles.length && !canEdit(context.user))) return null;
     return { collection, nav };
   });
 

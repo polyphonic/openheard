@@ -16,7 +16,9 @@ vi.mock("@/lib/email", () => ({ sendInviteEmail: vi.fn(async () => ({ ok: true }
 const background = vi.hoisted(() => vi.fn(async (_name: string, _fn: () => Promise<void>) => undefined));
 vi.mock("@/lib/notify", async (orig) => ({ ...(await orig<object>()), inBackground: background }));
 
-import { saveChangelog, saveHelpArticle } from "./content";
+import { saveChangelog, saveHelpArticle, saveHelpCollection } from "./content";
+import { helpArticleBySlug, helpCenterIndex, searchHelpArticles } from "@/lib/help-db";
+import { articleBody, guides, topics } from "@/scripts/chain-guide";
 import { postAuthorId } from "./publisher";
 import type { OpCtx } from "./context";
 import { mergePosts } from "./posts";
@@ -61,6 +63,43 @@ beforeEach(async () => {
     await db.insert(schema.board).values({ id: `${ws}-features`, workspaceId: ws, name: "Feature requests" });
   }
   for (const id of ids(50)) await db.insert(schema.post).values({ id, workspaceId: "acme", boardId: "acme-features", title: `Post ${id}` });
+});
+
+describe("guide publishing", () => {
+  it("keeps article and collection addresses when an editor changes the title", async () => {
+    const topic = await saveHelpCollection(ctx(), { title: "Topic", slug: "original-topic" });
+    const guide = await saveHelpArticle(ctx(), { title: "Guide", slug: "original-guide", collectionId: topic.id, publish: true });
+    expect(await saveHelpCollection(ctx(), { id: topic.id, title: "Different topic", slug: "" })).toEqual(topic);
+    expect(await saveHelpArticle(ctx(), { id: guide.id, title: "Different guide", collectionId: topic.id, publish: true })).toEqual(guide);
+    expect((await helpArticleBySlug(db, "acme", guide.slug))?.collection?.slug).toBe(topic.slug);
+  });
+
+  it("indexes the guide with working internal links and no editorial drafts", async () => {
+    const slugs = guides.map((g) => g.slug);
+    for (const key of ["slug", "title", "excerpt"] as const) {
+      expect(new Set(guides.map((g) => g[key])).size).toBe(guides.length);
+    }
+    expect(slugs).toEqual(expect.arrayContaining(["install-chain", "app-availability", "report-a-problem", "suggest-an-improvement"]));
+    for (const [slug, title, description, icon] of topics) {
+      const topic = await saveHelpCollection(ctx(), { slug, title, description, icon });
+      for (const guide of guides.filter((g) => g.topic === slug)) {
+        const body = articleBody(guide);
+        expect(body).toContain(guide.applies);
+        expect(body).toMatch(/Sources checked \d+ \w+ \d{4}/);
+        expect(body).not.toMatch(/(?:manage|new|move to|KeePass) folders?\b/i);
+        for (const [, dest] of body.matchAll(/\]\(\/help\/([^)]+)\)/g)) expect(slugs).toContain(dest);
+        await saveHelpArticle(ctx(), { ...guide, collectionId: topic.id, body, publish: true });
+      }
+    }
+    await saveHelpArticle(ctx(), { title: "Unpublished example", slug: "internal-only", body: "draftonly", publish: false });
+    expect((await helpCenterIndex(db, "acme")).total).toBe(guides.length);
+    expect(await searchHelpArticles(db, "acme", "draftonly")).toEqual([]);
+    expect(await helpArticleBySlug(db, "acme", "internal-only")).toBeNull();
+    expect(await searchHelpArticles(db, "beta", "groups")).toEqual([]);
+    for (const [query, slug] of [["groups", "groups-and-tags"], ["recycle bin", "recycle-bin"], ["autofill", "autofill"], ["CSV", "import-passwords"]] as const) {
+      expect((await searchHelpArticles(db, "acme", query))[0]?.slug).toBe(slug);
+    }
+  });
 });
 
 describe("official publication", () => {

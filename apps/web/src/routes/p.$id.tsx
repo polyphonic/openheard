@@ -1,6 +1,6 @@
 import { ArrowLeftIcon, ArrowsMergeIcon, PaperclipIcon } from "@phosphor-icons/react";
 import { Link, createFileRoute, notFound, useLoaderData, useRouter } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { chainBuild, chainOrigin, pageTitleMeta } from "@/lib/chain-brand";
 import { openSignIn } from "@/lib/pending-action";
@@ -9,7 +9,6 @@ import { Button } from "@openheard/ui/components/button";
 import { CopyButton } from "@openheard/ui/components/interior/copy-button";
 import { AttachButton, AttachmentGallery, DraftError, DraftTray, DropOverlay, useImageDrafts } from "@/components/attachments";
 import { Avatar, StatusChip, TeamBadge } from "@/components/bits";
-import { SkeletonSwap } from "@/components/interior/skeleton-swap";
 import { RailLabel, Shell } from "@/components/shell";
 import { ErrorState, PostSkeleton } from "@/components/states";
 import { VoteButton } from "@/components/vote-button";
@@ -37,6 +36,7 @@ export const Route = createFileRoute("/p/$id")({
       const image = `${chainOrigin}/og/p/${id}.png`;
       return { meta: [
         ...pageTitleMeta(title),
+        { name: "description", content: description },
         { property: "og:type", content: "article" },
         { property: "og:description", content: description },
         { property: "og:image", content: image },
@@ -88,13 +88,11 @@ function PostPage() {
   const admin = root.user?.role === "admin";
   const [reply, setReply] = useState("");
   const [expanded, setExpanded] = useState(false);
-  const [ready, setReady] = useState(false);
   const [pendingComments, setPendingComments] = useState<OptimisticComment[]>([]);
   const images = useImageDrafts({
     blocked: isDemo(root.workspace) ? "Image uploads are off in the demo." : null,
     onBlocked: root.user ? undefined : () => openSignIn({ type: "comment", postId: p.id, body: reply.trim() }),
   });
-  useEffect(() => setReady(true), []);
 
   const shownId = useRef(p.id);
   shownId.current = p.id;
@@ -224,7 +222,6 @@ function PostPage() {
   );
 
   return (
-    <SkeletonSwap ready={ready} skeleton={<PostSkeleton />}>
     <Shell rail={rail}>
       <div className="flex items-center justify-between">
         <Link to="/feedback" search={{ board: p.boardId }} className="inline-flex items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground">
@@ -360,7 +357,6 @@ function PostPage() {
         </div>
       </section>
     </Shell>
-    </SkeletonSwap>
   );
 }
 

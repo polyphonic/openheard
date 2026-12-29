@@ -10,6 +10,8 @@ export function readFeedbackSearch(s: Record<string, unknown>): FeedbackSearch {
 }
 
 export function readHelpQuery(value: unknown) {
+  // TanStack parses version numbers such as ?q=4.1 as JSON numbers.
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
   return typeof value === "string" ? value.trim().slice(0, 120) || undefined : undefined;
 }
 

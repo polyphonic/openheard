@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
 import { ORIGIN } from "./target.mjs";
 
-const paths = ["/", "/login", "/widget", "/favicon.svg", "/api/auth/get-session"];
+const paths = ["/", "/help", "/help/install-chain", "/help/collections/getting-started", "/sitemap.xml", "/login", "/widget", "/favicon.svg", "/api/auth/get-session"];
 const redirectStatuses = new Set([302, 303, 307, 308]);
 
 export async function checkAccess(teamHost, fetcher = fetch) {

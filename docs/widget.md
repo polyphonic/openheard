@@ -140,7 +140,7 @@ page's scripts, and closing the tab forgets it.
 ## Allowed sites
 
 On the Chain support hosts, the server pins the parent origin instead of using
-the general workspace default. `support-preview.chainpasswords.com` accepts
+the general workspace default. `dev.support.chainpasswords.com` accepts
 `https://dev.chainpasswords.com`, and `support.chainpasswords.com` accepts
 `https://chainpasswords.com`. The dashboard can still preview its own widget.
 Only `/widget` can be framed. A private report belongs on the main Chain site,
