@@ -1,7 +1,7 @@
 import type { Db, workspace } from "@openheard/db";
 import type { Role } from "@openheard/db/schema/feedback";
 import { notFound } from "@tanstack/react-router";
-import { createMiddleware } from "@tanstack/react-start";
+import { createMiddleware, createServerOnlyFn } from "@tanstack/react-start";
 import { and, eq } from "drizzle-orm";
 
 import { DEMO_ADMIN_ID, DEMO_WORKSPACE_ID } from "./demo";
@@ -43,6 +43,10 @@ async function localDev(): Promise<boolean> {
 
 const SLUG = /^[a-z0-9][a-z0-9-]{0,31}$/;
 
+// The local review server shares this module with client middleware.
+// Cookie helpers may only be imported on the server.
+const cookieHelpers = createServerOnlyFn(() => import("@tanstack/react-start/server"));
+
 async function workspaceExists(slug: string): Promise<boolean> {
   const { createDb, workspace } = await import("@openheard/db");
   const [row] = await createDb().select({ id: workspace.id }).from(workspace).where(eq(workspace.id, slug)).limit(1);
@@ -56,7 +60,7 @@ async function localWorkspaceOverride(request: Request): Promise<string | null> 
   const picked = await pickLocalWorkspace(request);
   if (!picked || picked === "default" || (await workspaceExists(picked))) return picked;
   try {
-    const { deleteCookie } = await import("@tanstack/react-start/server");
+    const { deleteCookie } = await cookieHelpers();
     deleteCookie("ws", { path: "/" });
   } catch {
     // Outside a request context there is no response to clear it on.
@@ -70,7 +74,7 @@ async function pickLocalWorkspace(request: Request): Promise<string | null> {
   if (fromQuery && SLUG.test(fromQuery)) {
     // Remember it, so the next server-function POST (no query string) agrees.
     try {
-      const { setCookie } = await import("@tanstack/react-start/server");
+      const { setCookie } = await cookieHelpers();
       setCookie("ws", fromQuery, { path: "/", sameSite: "lax" });
     } catch {
       // Raw handlers run outside the request context that owns the response.
