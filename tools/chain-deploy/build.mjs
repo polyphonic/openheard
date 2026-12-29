@@ -44,6 +44,8 @@ export async function build(config, mode, target) {
   await mkdir(bundle, { recursive: true });
   await copyFile(join(server, "server.js"), join(bundle, "server.js"));
   await copyFile(join(here, "worker.mjs"), join(bundle, "worker.mjs"));
+  await copyFile(join(here, "../chain-portal/releases.mjs"), join(bundle, "releases.mjs"));
+  await copyFile(join(here, "../chain-portal/release-hook.mjs"), join(bundle, "release-hook.mjs"));
   await copyFile(join(here, target), join(bundle, "target.mjs"));
   // Package the renderer as a compiled Worker module. No runtime font or SVG downloads.
   const requireWeb = createRequire(join(web, "package.json"));
@@ -78,7 +80,8 @@ export async function build(config, mode, target) {
   await writeRootConfig({ root, buildContext: { mode, isPreview } });
   await writeWorkerConfig({ root, config, manifest: {
     type: "complete", mainModule: "worker.mjs", modules: {
-      "worker.mjs": { type: "esm" }, "target.mjs": { type: "esm" }, "server.js": { type: "esm" },
+      "worker.mjs": { type: "esm" }, "target.mjs": { type: "esm" }, "server.js": { type: "esm" }, "releases.mjs": { type: "esm" },
+      "release-hook.mjs": { type: "esm" },
       "share.mjs": { type: "esm" }, "resvg.mjs": { type: "esm" }, "resvg.wasm": { type: "wasm" },
       "geist.ttf": { type: "data" }, "mark.svg": { type: "text" },
     },

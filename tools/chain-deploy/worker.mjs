@@ -1,6 +1,7 @@
 import web from "./server.js";
 import { ORIGIN } from "./target.mjs";
 import { shareImage } from "./share.mjs";
+import { releaseHook } from "./release-hook.mjs";
 
 // Check the host before serving assets. Preview also requires Access at the edge.
 export default {
@@ -28,6 +29,10 @@ async function serve(request, url, env, ctx) {
       !env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.BETTER_AUTH_SECRET ||
       env.CF_ACCESS_AUD || env.CF_ACCESS_TEAM_DOMAIN))) {
     return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
+  }
+  if (url.pathname === "/api/hooks/chain-release") {
+    if (!live || env.SUPPORT_RELEASE_DRAFTS !== "true" || url.search) return new Response(null, { status: 404 });
+    return releaseHook(request, env.DB, env.CHAIN_RELEASE_WEBHOOK_SECRET);
   }
   if (request.method === "GET" || request.method === "HEAD") {
     if (/^\/help(?:\/[a-z0-9-]+|\/collections\/[a-z0-9-]+)?\/$/.test(url.pathname)) {

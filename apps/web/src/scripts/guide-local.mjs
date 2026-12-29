@@ -6,11 +6,16 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 import { createServer } from "vite";
 import { articleBody, guides, topics } from "./chain-guide.ts";
+import { publicReleases } from "../../../../tools/chain-portal/release-feed.mjs";
+import { cliReleases, draftValues, insertDraft } from "../../../../tools/chain-portal/releases.mjs";
 
-if (process.env.DATABASE_URL || process.env.SUPPORT_STAGE || process.argv.length > 3) {
+const args = process.argv.slice(2).filter(arg => arg !== "--github");
+if (process.env.DATABASE_URL || process.env.SUPPORT_STAGE || args.length > 1) {
   throw new Error("Run locally without a database URL or deployment stage. Optional argument: private draft JSON file.");
 }
-const drafts = process.argv[2] ? JSON.parse(readFileSync(process.argv[2], "utf8")) : [];
+const drafts = args[0] ? JSON.parse(readFileSync(args[0], "utf8")) : [];
+const releases = cliReleases(process.argv.includes("--github") ? await publicReleases()
+  : JSON.parse(readFileSync(new URL("../../../../tools/chain-portal/review-releases.json", import.meta.url), "utf8")));
 const entries = [...guides, ...drafts];
 if (new Set(entries.map((entry) => entry.slug)).size !== entries.length) throw new Error("Duplicate article address");
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -25,8 +30,18 @@ for (const name of readdirSync(migrations).filter((name) => name.endsWith(".sql"
   sqlite.exec(readFileSync(migrations + name, "utf8"));
 }
 // Checked-in bootstrap rows give the local comparison the same four original
-// addresses, board labels and release example. No data comes from a live site.
+// addresses, board labels and original beta announcement.
 sqlite.exec(readFileSync(`${root}../../tools/chain-portal/production.sql`, "utf8"));
+// Only this new, disposable database displays imported drafts as published.
+// Match the first announcement's RSS timestamp so the newer beta sorts first.
+const firstAnnouncement = Date.parse("2026-12-26T11:08:26Z");
+sqlite.prepare("UPDATE changelog_entry SET published_at = ?, created_at = ? WHERE version = '0.5.0-beta.1'")
+  .run(firstAnnouncement, firstAnnouncement);
+for (const entry of releases.filter(e => e.immutable)) {
+  const row = sqlite.prepare(insertDraft).run(...draftValues(entry));
+  if (row.changes) sqlite.prepare("UPDATE changelog_entry SET published_at = created_at WHERE id = ?").run(row.lastInsertRowid);
+}
+console.log(`Local changelog: ${sqlite.prepare("SELECT version FROM changelog_entry ORDER BY published_at DESC").all().map(e => e.version).join(", ")}`);
 sqlite.close();
 
 process.env.OPENHEARD_LOCAL = "1";

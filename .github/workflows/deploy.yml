@@ -33,6 +33,7 @@ jobs:
           SUPPORT_DB_ID: ${{ vars.SUPPORT_DB_ID }}
           SUPPORT_KV_ID: ${{ vars.SUPPORT_KV_ID }}
           SUPPORT_PUBLISHER_EMAIL: ${{ secrets.SUPPORT_PUBLISHER_EMAIL }}
+          SUPPORT_RELEASE_DRAFTS: ${{ vars.SUPPORT_RELEASE_DRAFTS }}
         run: |
           export TMPDIR="$RUNNER_TEMP"
           kit="$(mktemp -d "$TMPDIR/chain-deploy-tools.XXXXXX")"

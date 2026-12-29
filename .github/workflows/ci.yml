@@ -28,8 +28,8 @@ jobs:
       - name: Portal and widget tests
         working-directory: apps/web
         run: bun run test
-      - name: Restricted support gateway and preview guard tests
-        run: node --test tools/hermes-support/*.test.mjs tools/chain-deploy/*.test.mjs
+      - name: Support gateway, guide maintenance and preview guard tests
+        run: node --test tools/hermes-support/*.test.mjs tools/chain-portal/*.test.mjs tools/chain-deploy/*.test.mjs
 
   release:
     needs: check

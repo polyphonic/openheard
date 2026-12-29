@@ -107,7 +107,7 @@ function ChangelogPage() {
                     </span>
                   ) : null}
                 </div>
-                {e.body ? <div className="text-base leading-relaxed whitespace-pre-wrap wrap-anywhere text-foreground/90">{e.body}</div> : null}
+                {e.body ? <ReleaseBody entry={e} /> : null}
                 {e.posts.length ? (
                   <div className="flex flex-wrap items-center gap-1.5 pt-1">
                     <span className="mr-1 text-xs text-faint">Shipped from</span>
@@ -132,6 +132,19 @@ function ChangelogPage() {
 
       {admin ? <EntryDialog entry={editing} onClose={() => setEditing(null)} /> : null}
     </Shell>
+  );
+}
+
+function ReleaseBody({ entry }: { entry: Entry }) {
+  // Keep editorial copy plain text. Only turn the matching CLI source line into a link.
+  const url = `https://github.com/polyphonic/chain/releases/tag/v${entry.version}`;
+  const linked = chainBuild && entry.version && /^\d+\.\d+\.\d+(-[a-z0-9.-]+)?$/i.test(entry.version)
+    && (entry.body === url || entry.body.endsWith(`\n${url}`));
+  return (
+    <div className="text-base leading-relaxed whitespace-pre-wrap wrap-anywhere text-foreground/90">
+      {linked ? entry.body.slice(0, -url.length).trimEnd() : entry.body}
+      {linked ? <a className="mt-3 block w-fit text-link underline underline-offset-4" href={url}>View {entry.version} on GitHub</a> : null}
+    </div>
   );
 }
 

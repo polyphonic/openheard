@@ -10,6 +10,15 @@ Build from a clean signed revision. Keep the public fork and its AGPL source lin
 
 For the first release, in the printed project root above `.cloudflare`, use `cf deploy --prebuilt --worker chain-support --mode chain-production --provision=false --secrets-file "$protected_input"` with the intended account. Supply only `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and a new random `BETTER_AUTH_SECRET` through a secure input. Preserve these secrets on redeploy. No Access assertion binding, mail sender, preview URLs or default hostname. Verify the version, IDs and private R2 before attaching only `support.chainpasswords.com`. Check Google login, member-only posting, review visibility and widget framing. Roll back to a verified version, or detach the new domain on first release. Never redirect customers to preview.
 
+## Release webhook
+
+After approval, configure a **Releases** webhook on `polyphonic/chain` for `https://support.chainpasswords.com/api/hooks/chain-release`. Use `application/json`, enable TLS verification and select only **Releases**. The existing Worker handles deliveries directly. There is no polling, scheduled job or additional Actions runner.
+
+1. Create a dedicated random secret (at least 32 random bytes encoded as hex). Store the same text in the GitHub webhook's Secret field and the production Worker's `CHAIN_RELEASE_WEBHOOK_SECRET` secret. Keep it out of build output, logs and preview. Leave the webhook inactive during setup.
+2. Set the `production` GitHub environment variable `SUPPORT_RELEASE_DRAFTS=true` for the approved deployment. CI declares the secret binding by name. Verify the deployed hostname and binding before activating the webhook. Preview and disabled builds return `404`.
+3. Send a GitHub ping and check for `204` under **Recent Deliveries**. The Worker verifies `X-Hub-Signature-256` over the raw payload (limit 512 KiB) and checks the public repository ID and name. Only `release.published` with a `v<version>` tag and matching `Chain CLI <version>` name and URL can insert a draft. No outbound request is needed.
+4. Expect `201` for a new draft and `204` for a duplicate or ignored action. Check the [editor's review steps](../chain-portal/guide.md#when-a-cli-release-ships). For failed deliveries, check the secret, release format and D1 binding, then redeliver from GitHub. To stop deliveries immediately, deactivate the webhook. Disable the environment variable on the next approved deployment.
+
 ## Chain identity
 
 Use the flat gold Chain mark throughout both support builds, including the help heading. Keep the same browser favicon and touch icon as chainpasswords.com. The software license does not grant trademark rights. Other deployments should use their own identity.

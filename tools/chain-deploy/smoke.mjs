@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { generateKeyPairSync, sign } from "node:crypto";
+import { createHmac, generateKeyPairSync, sign } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 
@@ -38,6 +38,10 @@ export async function smoke({ Miniflare, built, origin, repo, revision, producti
   const modules = Object.fromEntries(await Promise.all(Object.entries(manifest.modules).map(async ([path, module]) =>
     [path, { ...module, contents: await readFile(join(bundleDir, path), ["wasm", "data"].includes(module.type) ? null : "utf8") }],
   )));
+  const enabled = production && env.SUPPORT_RELEASE_DRAFTS.value === "true";
+  assert.equal(config.triggers, undefined);
+  assert.deepEqual(env.CHAIN_RELEASE_WEBHOOK_SECRET, enabled ? { type: "secret" } : undefined);
+  const hookSecret = "disposable-release-signature-fixture-only";
   const app = new Miniflare({
     host: "127.0.0.1",
     cf: false,
@@ -50,6 +54,7 @@ export async function smoke({ Miniflare, built, origin, repo, revision, producti
         env: {
           ...env,
           BETTER_AUTH_SECRET: { type: "text", value: "local-smoke-only-not-a-deployment-secret" },
+          ...(enabled ? { CHAIN_RELEASE_WEBHOOK_SECRET: { type: "text", value: hookSecret } } : {}),
           ...(production ? {
             GOOGLE_CLIENT_ID: { type: "text", value: "fixture" },
             GOOGLE_CLIENT_SECRET: { type: "text", value: "fixture" },
@@ -93,6 +98,29 @@ export async function smoke({ Miniflare, built, origin, repo, revision, producti
     assert.equal(bindings.BETTER_AUTH_URL, origin);
 
     const request = (host, path) => app.dispatchFetch(`${host}${path}`, { redirect: "manual" });
+    const [release] = JSON.parse(await readFile(join(repo, "tools/chain-portal/review-releases.json"), "utf8"));
+    const payload = JSON.stringify({
+      action: "published", repository: { id: 1479995665, full_name: "polyphonic/chain", private: false }, release,
+    });
+    const signature = `sha256=${createHmac("sha256", hookSecret).update(payload).digest("hex")}`;
+    const deliver = (host, body) => app.dispatchFetch(`${host}/api/hooks/chain-release`, {
+      method: "POST", redirect: "manual", body,
+      headers: { "content-type": "application/json", "x-github-event": "release", "x-hub-signature-256": signature },
+    });
+    assert.equal((await deliver("https://alternate.example", payload)).status, 404);
+    assert.equal((await deliver(origin, payload + " ")).status, enabled ? 401 : 404);
+    const received = await deliver(origin, payload);
+    assert.equal(received.status, enabled ? 201 : 404);
+    assert.equal(received.headers.get("cache-control"), "private, no-store");
+    assert.match(received.headers.get("x-robots-tag"), /noindex/);
+    assert.equal((await deliver(origin, payload)).status, enabled ? 204 : 404);
+    const { results: notes } = await db.prepare("SELECT published_at, emailed_at FROM changelog_entry WHERE version='0.5.0-beta.2'").all();
+    assert.deepEqual(notes, enabled ? [{ published_at: null, emailed_at: null }] : []);
+    for (const path of ["/changelog", "/changelog.rss", "/widget?tab=changelog"]) {
+      const response = await request(origin, path);
+      assert.equal(response.status, 200, path);
+      assert.ok(!(await response.text()).includes(release.tag_name.slice(1)), path);
+    }
     const rules = await (await request(origin, "/robots.txt")).text();
     if (production) assert.ok(rules.includes(`Sitemap: ${origin}/sitemap.xml`));
     else assert.equal(rules.trim(), "User-agent: *\nDisallow: /");

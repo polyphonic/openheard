@@ -21,8 +21,9 @@ export type Guide = {
   body: string;
 };
 
-const terminal = "Mac · Chain terminal 0.5.0-beta.2 · KeePass";
-const release = "Mac · Chain 0.5.0-beta.2";
+export const reviewedCliVersion = "0.5.0-beta.2";
+const terminal = `Mac · Chain terminal ${reviewedCliVersion} · KeePass`;
+const release = `Mac · Chain ${reviewedCliVersion}`;
 const devices = "Mac, iPhone, iPad, Windows and browsers · App availability";
 
 export const guides: Guide[] = [
