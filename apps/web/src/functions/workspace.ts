@@ -4,6 +4,7 @@ import { and, asc, count, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { getCached, setCached } from "@/lib/kv-cache";
+import { inFeedback } from "@/lib/feedback-feed";
 import { rootDomain, sessionMiddleware } from "@/lib/session";
 import { legalRedirect, siteLinks } from "@/lib/site-links";
 import type { listStatuses } from "@/lib/status-db";
@@ -27,13 +28,13 @@ async function fetchWorkspaceData(wsId: string): Promise<WorkspaceCache> {
     db
       .select({ id: board.id, name: board.name, description: board.description, count: count(post.id) })
       .from(board)
-      .leftJoin(post, eq(post.boardId, board.id))
+      .leftJoin(post, and(eq(post.boardId, board.id), inFeedback(db)))
       .where(eq(board.workspaceId, wsId))
       .groupBy(board.id)
       .orderBy(asc(board.position)),
     db.select().from(tag).where(eq(tag.workspaceId, wsId)).orderBy(asc(tag.name)),
     db.select().from(status).where(eq(status.workspaceId, wsId)).orderBy(asc(status.position)),
-    db.select({ status: post.status, count: count() }).from(post).where(eq(post.workspaceId, wsId)).groupBy(post.status),
+    db.select({ status: post.status, count: count() }).from(post).where(and(eq(post.workspaceId, wsId), inFeedback(db))).groupBy(post.status),
     db.select({ count: count() }).from(helpArticle).where(and(eq(helpArticle.workspaceId, wsId), eq(helpArticle.status, "published"))),
   ] as const);
   const statusCounts = Object.fromEntries(statusRows.map((r) => [r.status, r.count])) as Record<string, number>;

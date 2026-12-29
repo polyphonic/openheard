@@ -9,6 +9,8 @@ import { z } from "zod";
 
 import { AttachmentGoneError, claimQuery, reserveAttachments } from "@/lib/attachment-db";
 import { MAX_IMAGES, toAttachmentView } from "@/lib/attachments";
+import { inFeedback, roadmapTag } from "@/lib/feedback-feed";
+import { chainBuild } from "@/lib/chain-brand";
 import { notifyIntegrations } from "@/lib/integration-db";
 import { invalidate } from "@/lib/kv-cache";
 import { addComment as addCommentOp, mergePosts as mergePostsOp, setPinned, setPostEta, setPostStatus, setPostTags, setVote, similarPosts } from "@/lib/ops/posts";
@@ -36,6 +38,7 @@ async function ownBoard(db: ReturnType<typeof createDb>, boardId: string, worksp
 
 // Drops any tag id that does not belong to this workspace.
 async function ownTags(db: ReturnType<typeof createDb>, tagIds: string[], workspaceId: string): Promise<string[]> {
+  if (chainBuild) tagIds = tagIds.filter((id) => id !== roadmapTag);
   if (!tagIds.length) return [];
   const rows = await db.select({ id: tag.id }).from(tag).where(and(inArray(tag.id, tagIds), eq(tag.workspaceId, workspaceId)));
   return rows.map((r) => r.id);
@@ -72,6 +75,7 @@ export const listPosts = createServerFn({ method: "GET" })
       : [];
     const where = and(
       eq(post.workspaceId, context.workspace.id),
+      inFeedback(db),
       sql`${post.mergedIntoId} is null`,
       reviewKeys.length ? sql`${post.status} not in (${sql.join(reviewKeys.map((k) => sql`${k}`), sql`, `)})` : undefined,
       data.board ? eq(post.boardId, data.board) : undefined,
@@ -406,6 +410,7 @@ export const searchPosts = createServerFn({ method: "GET" })
       .where(
         and(
           eq(post.workspaceId, context.workspace.id),
+          inFeedback(db),
           sql`${post.mergedIntoId} is null`,
           reviewKeys.length ? sql`${post.status} not in (${sql.join(reviewKeys.map((k) => sql`${k}`), sql`, `)})` : undefined,
           or(...escaped.map((w) => sql`${post.title} like ${`%${w}%`} escape '\\'`)),

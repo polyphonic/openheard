@@ -201,6 +201,9 @@ export async function smoke({ Miniflare, built, origin, repo, revision, producti
     assert.equal((await request(origin, card)).status, 404);
     await db.prepare("DELETE FROM post WHERE id=42").run();
     assert.equal((await request(origin, card)).status, 404);
+    await db.exec("INSERT INTO tag(id,name) VALUES ('chain-roadmap','Roadmap goal')");
+    await db.exec("INSERT INTO post(id,board_id,title,status) VALUES (43,'features','Example platform goal','progress'), (44,'features','Example community idea','planned')");
+    await db.exec("INSERT INTO post_tag(post_id,tag_id) VALUES (43,'chain-roadmap')");
     const titles = {
       "/": "Chain Support",
       "/help": "Chain Support · Help center",
@@ -237,9 +240,16 @@ export async function smoke({ Miniflare, built, origin, repo, revision, producti
       assert.ok(!html.includes("/chain/polished.png"), path);
       if (path === "/") assert.match(html, /<img[^>]+src="\/chain\/link-gold\.svg"[^>]+width="112"/);
       if (path === "/feedback") {
+        assert.doesNotMatch(html, /Example platform goal/);
+        assert.match(html, /Example community idea/);
         assert.ok(html.includes("Public feedback."));
         assert.ok(html.includes(`href="${site}/feedback"`));
         assert.ok(html.includes("New post"));
+      }
+      if (path === "/roadmap") {
+        assert.match(html, /Example platform goal/);
+        assert.match(html, /Example community idea/);
+        assert.doesNotMatch(html, /% along/);
       }
       if (!production) assert.doesNotMatch(html, /report-a-problem|suggest-an-improvement/);
       if (path === "/contact") assert.ok(html.includes(`${site}/feedback`));
@@ -281,6 +291,11 @@ export async function smoke({ Miniflare, built, origin, repo, revision, producti
       assert.equal(trail.itemListElement.at(-1).item, origin + path);
       assert.equal(entity["@type"], type);
       assert.equal(entity.url, origin + path);
+      if (type === "CollectionPage") {
+        const links = html.match(/<a\b[^>]*href="\/help\/collections\/reading"[^>]*>/g) ?? [];
+        assert.equal(links.length, 2);
+        for (const link of links) assert.match(link, /\brounded-lg\b/);
+      }
       if (type === "TechArticle") assert.equal(entity.headline, "Sample </script> guide");
     }
     for (const path of ["/help?q=sampleword", "/?query=sampleword"]) {

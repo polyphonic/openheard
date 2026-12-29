@@ -37,7 +37,7 @@ export function CollectionNav({ nav, collection, article }: { nav: NavCollection
     <>
       {current ? (
         <>
-          <Link to="/help/collections/$slug" params={{ slug: current.slug }} className="flex items-center gap-2 px-0 pb-3 text-[15px] font-semibold tracking-[-0.01em] hover:text-foreground">
+          <Link to="/help/collections/$slug" params={{ slug: current.slug }} className="mb-1.5 flex min-h-8 items-center gap-2 rounded-lg px-2.5 py-1.5 text-[15px] font-semibold tracking-[-0.01em] hover:text-foreground">
             <HelpIcon name={current.icon} className="size-4 text-muted-foreground" />
             {current.title}
           </Link>
@@ -84,14 +84,14 @@ export function MobileNav({ nav, value }: { nav: NavCollection[]; value: string 
     <details key={value} className="rounded-xl border bg-card px-4 text-[15px]">
       <summary className="cursor-pointer py-3 font-medium text-link">Browse the guide</summary>
       <nav aria-label="Guide topics" className="max-h-[55dvh] overflow-y-auto pb-3">
-        <Link className="block py-3 font-semibold" activeOptions={{ exact: true }} to="/help">All topics</Link>
+        <Link className="block rounded-lg px-2.5 py-3 font-semibold" activeOptions={{ exact: true }} to="/help">All topics</Link>
         {nav.map((c) => (
           <div key={c.slug} className="border-t">
-            <Link to="/help/collections/$slug" params={{ slug: c.slug }} className="flex items-center gap-2 py-3 font-semibold">
+            <Link to="/help/collections/$slug" params={{ slug: c.slug }} className="flex items-center gap-2 rounded-lg px-2.5 py-3 font-semibold">
               <HelpIcon name={c.icon} className="size-5 text-link" />{c.title}
             </Link>
             {c.articles.map((a) => (
-              <Link key={a.slug} to="/help/$slug" params={{ slug: a.slug }} className="block py-3 pl-7 aria-[current=page]:font-semibold aria-[current=page]:text-link">
+              <Link key={a.slug} to="/help/$slug" params={{ slug: a.slug }} className="block rounded-lg py-3 pr-2.5 pl-9 aria-[current=page]:font-semibold aria-[current=page]:text-link">
                 {a.title}
               </Link>
             ))}

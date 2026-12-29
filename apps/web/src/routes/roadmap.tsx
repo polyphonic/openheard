@@ -82,7 +82,7 @@ function RoadmapPage() {
                       {boardName(p.boardId)}
                       {p.eta ? <span className="tabular-nums"> · {p.eta}</span> : null}
                     </span>
-                    {meta.kind === "progress" ? <Ticks value={progressFor(p.statusChangedAt)} color={meta.color} /> : null}
+                    {!chainBuild && meta.kind === "progress" ? <Ticks value={progressFor(p.statusChangedAt)} color={meta.color} /> : null}
                   </Link>
                   <VoteButton postId={p.id} count={p.voteCount} voted={p.voted} signedIn={!!root.user} size="sm" />
                 </div>
