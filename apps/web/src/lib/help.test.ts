@@ -80,6 +80,11 @@ describe("searchTerms", () => {
   it("strips accents so queries match either spelling", () => {
     expect(searchTerms("Résumé")).toEqual(["resume"]);
   });
+
+  it("keeps version numbers searchable on their own and alongside words", () => {
+    expect(searchTerms("4.1")).toEqual(["4.1"]);
+    expect(searchTerms("KDBX 4.0 and 4.1")).toEqual(["kdbx", "4.0", "4.1"]);
+  });
 });
 
 describe("escapeLike", () => {

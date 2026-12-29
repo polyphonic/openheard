@@ -57,7 +57,7 @@ export async function saveHelpArticle(
   const taken = (await db.select({ slug: helpArticle.slug }).from(helpArticle).where(and(eq(helpArticle.workspaceId, ws), data.id ? ne(helpArticle.id, data.id) : undefined))).map((r) => r.slug);
   // An explicit slug must be free; a derived one takes the next free number.
   if (wanted && taken.includes(wanted)) throw new OpError(`Another article already uses /help/${wanted}`);
-  const slug = wanted || uniqueSlug(title, taken);
+  const slug = wanted || existing?.slug || uniqueSlug(title, taken);
 
   const values = {
     authorId: (await publisherId(db, ws)) ?? (existing ? existing.authorId : ctx.actor?.id ?? null),
@@ -96,13 +96,13 @@ export async function saveHelpCollection(ctx: OpCtx, data: { id?: number; title:
   if (title.length < 2 || title.length > 80) throw new OpError("Title must be 2 to 80 characters");
   const wanted = (data.slug ?? "").trim().toLowerCase();
   checkSlug(wanted);
-  if (data.id) {
-    const [owned] = await db.select({ id: helpCollection.id }).from(helpCollection).where(and(eq(helpCollection.id, data.id), eq(helpCollection.workspaceId, ws))).limit(1);
-    if (!owned) throw new OpError(`Collection ${data.id} not found`, 404);
-  }
+  const existing = data.id
+    ? (await db.select({ slug: helpCollection.slug }).from(helpCollection).where(and(eq(helpCollection.id, data.id), eq(helpCollection.workspaceId, ws))).limit(1))[0]
+    : undefined;
+  if (data.id && !existing) throw new OpError(`Collection ${data.id} not found`, 404);
   const taken = (await db.select({ slug: helpCollection.slug }).from(helpCollection).where(and(eq(helpCollection.workspaceId, ws), data.id ? ne(helpCollection.id, data.id) : undefined))).map((r) => r.slug);
   if (wanted && taken.includes(wanted)) throw new OpError(`Another collection already uses ${wanted}`);
-  const slug = wanted || uniqueSlug(title, taken, "collection");
+  const slug = wanted || existing?.slug || uniqueSlug(title, taken, "collection");
   const values = { title, description: data.description?.trim() || null, icon: data.icon ?? null, slug };
   let id = data.id;
   if (id) {

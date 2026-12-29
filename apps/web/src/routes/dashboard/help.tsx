@@ -215,7 +215,7 @@ function Editor({ article, collections, defaultCollection, onClose }: { article:
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const published = article?.status === "published";
   const collection = collections.find((c) => c.id === collectionId) ?? null;
-  const shownSlug = slug || slugify(title) || "article";
+  const shownSlug = slug || article?.slug || slugify(title) || "article";
   const slugOk = !slug || HELP_SLUG.test(slug);
   const blocks = useMemo(() => (preview ? parseMarkdown(body) : []), [preview, body]);
   const dirty =
