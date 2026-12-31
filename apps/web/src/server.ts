@@ -70,6 +70,12 @@ export default {
 
 async function handle(request: Request, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
+  // Crawlers can discover literal route IDs in the serialized router state.
+  // These are never article slugs. Avoid a redirect into the dynamic loader.
+  if ((request.method === "GET" || request.method === "HEAD") &&
+      /^\/help\/(?:collections\/)?(?:\$|%24)slug\/?$/.test(url.pathname)) {
+    return new Response(null, { status: 404, headers: { "cache-control": "no-store" } });
+  }
   const cache = getEdgeCache();
   // Search terms can contain personal data. Never store the URL or results
   // in the edge cache, including home searches on an otherwise public path.
