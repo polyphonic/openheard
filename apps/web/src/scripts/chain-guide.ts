@@ -32,10 +32,14 @@ export const guides: Guide[] = [
   {
     topic: "getting-started", slug: "app-availability", title: "Which version of Chain can I use?",
     excerpt: "Check the Mac, iPhone, iPad and Windows requirements before you install anything.",
-    applies: devices, checked: "2027-01-01",
+    applies: devices, checked: "2027-01-02",
     body: `## Mac
 
-The Mac app is in private testing on Apple silicon with macOS 26 or later. The separate [Mac CLI beta](/help/install-chain) is available now for Apple silicon with macOS 15 or later.
+[Download Chain for Mac](https://chainpasswords.com/downloads) if you have an Apple silicon Mac running macOS 26 or later. Open the ZIP in Finder, drag Chain to Applications and open it from there.
+
+Keep a separate backup of your original vaults. Build 36 lets you edit through 30 January 2027 UTC. After that, you can still read, copy, export and use existing AutoFill entries. Report problems in Help → Support.
+
+The separate [Mac CLI beta](/help/install-chain) runs on Apple silicon with macOS 15 or later.
 
 ## iPhone and iPad
 
@@ -304,16 +308,16 @@ If one copy has everything, verify it on both devices before resuming edits. If 
   {
     topic: "filling", slug: "autofill", title: "AutoFill and browser extensions",
     excerpt: "Check why Chain doesn’t appear in Safari, another browser or a sign-in field.",
-    applies: devices, checked: "2027-01-01",
+    applies: devices, checked: "2027-01-02",
     body: `## Mac, iPhone and iPad
 
-System AutoFill uses a password provider installed with an app. Installing the Mac CLI alone won’t add Chain to AutoFill. The native apps are in private testing. If you received an invitation, check the version in your invitation before following app-specific steps.
+System AutoFill uses a password provider installed with the app. [Download Chain for Mac](https://chainpasswords.com/downloads) or request [iOS Early Access](https://chainpasswords.com/beta) for iPhone or iPad. Installing the Mac CLI alone won’t add Chain to AutoFill.
 
 ## Browser extensions on Mac
 
 Install Chain from the [Chrome Web Store](https://chromewebstore.google.com/detail/coaodopkpngdkigodniobnjpjdgobppa) for Chrome or Brave, [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/chain/) for Firefox or [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/chain-%E2%80%93-password-manager/lpdfjecnpapmlldhbhfhjmjoknkonnib) for Edge. The extensions require the [Mac app](/help/app-availability).
 
-If your Mac beta has **Connect extension**, move Chain to Applications and reopen it. In **Settings → AutoFill**, choose your browser and follow the prompt to connect the helper. Restart your browser, allow suggestions in the extension’s options and choose a vault under **Suggest logins from**. Unlock that vault in Chain.
+Open Chain from Applications. Go to **Settings → AutoFill → Choose Browser**, select your browser and confirm the folder. Restart your browser, then choose **Fill Login** in the extension. Inline suggestions are optional.
 
 Browser access can stay active after the library locks. Choose **Lock Browser AutoFill** to end it. [What the extension shares](https://chainpasswords.com/privacy#extension) explains which details reach a website.
 

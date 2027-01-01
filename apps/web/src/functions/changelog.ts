@@ -22,7 +22,11 @@ export const listChangelog = createServerFn({ method: "GET" })
       },
     });
     const byline = await officialByline(db, context.workspace.id);
-    return entries.map((e) => ({ ...e, author: byline(e.author), posts: e.posts.map((p) => p.post) }));
+    return entries.map((e) => ({
+      ...e,
+      author: e.author && { name: e.author.name, official: byline(e.author)?.official },
+      posts: e.posts.map((p) => p.post),
+    }));
   });
 
 export const saveChangelog = createServerFn({ method: "POST" })
