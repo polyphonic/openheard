@@ -47,7 +47,8 @@ function BoardPage() {
   const navigate = useNavigate({ from: "/feedback" });
   const router = useRouter();
   const [composing, setComposing] = useState(false);
-  const [requestedBoard, setRequestedBoard] = useState<string>();
+  const signedIn = !!root.user;
+  const canPost = signedIn && (root.workspace.whoCanPost !== "members" || root.user?.role !== "guest");
   const [optimisticPost, setOptimisticPost] = useState<OptimisticPost | null>(null);
   const [more, setMore] = useState<typeof firstPage>([]);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -77,29 +78,13 @@ function BoardPage() {
   useEffect(() => {
     const handler = () => {
       takeComposerRequest();
-      setComposing(true);
+      if (canPost) setComposing(true);
     };
     window.addEventListener("openheard:open-composer", handler);
     // Asked for before this page was listening.
-    if (takeComposerRequest()) setComposing(true);
+    if (takeComposerRequest() && canPost) setComposing(true);
     return () => window.removeEventListener("openheard:open-composer", handler);
-  }, []);
-
-  useEffect(() => {
-    if (!chainBuild || !["#chain-idea", "#chain-bug"].includes(location.hash)) return;
-    const id = location.hash === "#chain-bug" ? "bugs" : "features";
-    const board = root.boards.find((b) => b.id === id);
-    if (!board) return;
-    // Preserve only the board choice across the sign-in redirect. The draft
-    // stays with the user, including when the email link opens a new tab.
-    if (!root.user) {
-      openSignIn({ type: "compose" });
-      return;
-    }
-    setRequestedBoard(board.id);
-    history.replaceState(history.state, "", location.pathname + location.search);
-    if (root.workspace.whoCanPost !== "members" || root.user.role !== "guest") setComposing(true);
-  }, [root.boards, root.user, root.workspace.whoCanPost]);
+  }, [canPost]);
 
   useEffect(() => {
     router.preloadRoute({ to: "/roadmap" } as unknown as Parameters<typeof router.preloadRoute>[0]);
@@ -117,8 +102,6 @@ function BoardPage() {
   });
 
   const sort = search.sort ?? "trending";
-  const signedIn = !!root.user;
-  const canPost = signedIn && (root.workspace.whoCanPost !== "members" || root.user?.role !== "guest");
   const filtered = !!(search.q || search.status || search.board);
 
   function tryCompose() {
@@ -240,9 +223,9 @@ function BoardPage() {
 
       <NewPostDialog
         open={composing}
-        onOpenChange={(open) => { setComposing(open); if (!open) setRequestedBoard(undefined); }}
+        onOpenChange={setComposing}
         boards={root.boards}
-        defaultBoard={requestedBoard ?? search.board}
+        defaultBoard={search.board}
         signedIn={signedIn}
         onOptimisticPost={(p) => {
           if (p && root.user) setOptimisticPost({ ...p, author: { name: root.user.name, image: root.user.image } });

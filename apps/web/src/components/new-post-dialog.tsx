@@ -77,6 +77,28 @@ export function NewPostDialog({
     if (defaultBoard) setBoardId(defaultBoard);
   }, [defaultBoard]);
 
+  // Browser fallback: only the board travels through sign-in. A link may
+  // also open in a tab that already has the feedback page mounted.
+  useEffect(() => {
+    if (!chainBuild) return;
+    function chooseBoard() {
+      if (location.pathname !== "/feedback") return;
+      const id = location.hash === "#chain-bug" ? "bugs" : location.hash === "#chain-idea" ? "features" : null;
+      if (!id || !boards.some((b) => b.id === id)) return;
+      if (!signedIn || !root.user) {
+        openSignIn({ type: "compose" });
+        return;
+      }
+      history.replaceState(history.state, "", location.pathname + location.search);
+      if (root.workspace.whoCanPost === "members" && root.user.role === "guest") return;
+      if (!title && !body && !images.drafts.length) setBoardId(id);
+      onOpenChange(true);
+    }
+    chooseBoard();
+    window.addEventListener("hashchange", chooseBoard);
+    return () => window.removeEventListener("hashchange", chooseBoard);
+  }, [boards, body, title, images.drafts.length, onOpenChange, signedIn, root.user, root.workspace.whoCanPost]);
+
   // A native handoff only fills the composer. Keep the existing session,
   // moderation, explicit Post action and notification preferences.
   useEffect(() => {

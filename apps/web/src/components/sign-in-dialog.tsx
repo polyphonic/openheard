@@ -11,7 +11,7 @@ import { toggleVote, addComment } from "@/functions/posts";
 export function SignInDialog() {
   const root = useLoaderData({ from: "__root__" });
   const router = useRouter();
-  const { open } = useSignInDialog();
+  const { open, action } = useSignInDialog();
 
   useEffect(() => {
     if (!root.user) return;
@@ -20,7 +20,15 @@ export function SignInDialog() {
 
   const wsName = chainBuild ? "Chain Support" : root.workspace?.name ?? "openheard";
   const hasGoogle = root.googleSignIn;
-  const callbackURL = typeof window !== "undefined" ? `${window.location.pathname}${window.location.search}${window.location.hash}` : "/";
+  const handoff = chainBuild && typeof window !== "undefined" && action?.type === "compose" && location.pathname === "/feedback" &&
+    (location.hash === "#chain-idea" || location.hash === "#chain-bug");
+  const callbackURL = handoff ? `/feedback${location.hash}` :
+    typeof window !== "undefined" ? `${window.location.pathname}${window.location.search}${window.location.hash}` : "/";
+
+  function cancel() {
+    if (handoff) history.replaceState(history.state, "", location.pathname + location.search);
+    closeSignIn();
+  }
 
   async function onSuccess() {
     closeSignIn();
@@ -29,7 +37,7 @@ export function SignInDialog() {
   }
 
   return (
-    <Dialog open={open} onOpenChange={(o) => { if (!o) closeSignIn(); }}>
+    <Dialog open={open} onOpenChange={(o) => { if (!o) cancel(); }}>
       <DialogContent className="max-w-[min(380px,calc(100vw-2rem))]">
         {chainBuild ? <div className="flex justify-center"><WorkspaceLogo size={32} /></div> : null}
         <AuthForm
