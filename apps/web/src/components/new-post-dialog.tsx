@@ -11,6 +11,7 @@ import { searchHelp } from "@/functions/help";
 import { createPost, searchPosts } from "@/functions/posts";
 import { MAX_IMAGES, type AttachmentView } from "@/lib/attachments";
 import { isDemo } from "@/lib/demo";
+import { chainBuild } from "@/lib/chain-brand";
 import { openSignIn } from "@/lib/pending-action";
 import { findStatus, useStatuses } from "@/lib/status";
 
@@ -75,6 +76,29 @@ export function NewPostDialog({
   useEffect(() => {
     if (defaultBoard) setBoardId(defaultBoard);
   }, [defaultBoard]);
+
+  // A native handoff only fills the composer. Keep the existing session,
+  // moderation, explicit Post action and notification preferences.
+  useEffect(() => {
+    if (!chainBuild || !signedIn || !root.user || title || body || images.drafts.length ||
+        (root.workspace.whoCanPost === "members" && root.user.role === "guest")) return;
+    function draft(event: Event) {
+      if (!(event instanceof CustomEvent) || location.pathname !== "/feedback") return;
+      const value = event.detail;
+      if (!value || typeof value.body !== "string" || !value.body.trim() || value.body.length > 5000 ||
+          Object.keys(value).some(key => key !== "body" && key !== "board")) return;
+      const id = value.board === "bug" ? "bugs" : value.board === "idea" ? "features" : null;
+      const target = boards.find((b) => b.id === id);
+      if (!target) return;
+      window.removeEventListener("chain:public-draft", draft);
+      event.preventDefault();
+      setBoardId(target.id);
+      setBody(value.body);
+      onOpenChange(true);
+    }
+    window.addEventListener("chain:public-draft", draft);
+    return () => window.removeEventListener("chain:public-draft", draft);
+  }, [boards, body, title, images.drafts.length, onOpenChange, signedIn, root.user, root.workspace.whoCanPost]);
 
   useEffect(() => {
     const q = title.trim();

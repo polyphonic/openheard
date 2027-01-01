@@ -47,6 +47,7 @@ function BoardPage() {
   const navigate = useNavigate({ from: "/feedback" });
   const router = useRouter();
   const [composing, setComposing] = useState(false);
+  const [requestedBoard, setRequestedBoard] = useState<string>();
   const [optimisticPost, setOptimisticPost] = useState<OptimisticPost | null>(null);
   const [more, setMore] = useState<typeof firstPage>([]);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -83,6 +84,22 @@ function BoardPage() {
     if (takeComposerRequest()) setComposing(true);
     return () => window.removeEventListener("openheard:open-composer", handler);
   }, []);
+
+  useEffect(() => {
+    if (!chainBuild || !["#chain-idea", "#chain-bug"].includes(location.hash)) return;
+    const id = location.hash === "#chain-bug" ? "bugs" : "features";
+    const board = root.boards.find((b) => b.id === id);
+    if (!board) return;
+    // Preserve only the board choice across the sign-in redirect. The draft
+    // stays with the user, including when the email link opens a new tab.
+    if (!root.user) {
+      openSignIn({ type: "compose" });
+      return;
+    }
+    setRequestedBoard(board.id);
+    history.replaceState(history.state, "", location.pathname + location.search);
+    if (root.workspace.whoCanPost !== "members" || root.user.role !== "guest") setComposing(true);
+  }, [root.boards, root.user, root.workspace.whoCanPost]);
 
   useEffect(() => {
     router.preloadRoute({ to: "/roadmap" } as unknown as Parameters<typeof router.preloadRoute>[0]);
@@ -223,9 +240,9 @@ function BoardPage() {
 
       <NewPostDialog
         open={composing}
-        onOpenChange={setComposing}
+        onOpenChange={(open) => { setComposing(open); if (!open) setRequestedBoard(undefined); }}
         boards={root.boards}
-        defaultBoard={search.board}
+        defaultBoard={requestedBoard ?? search.board}
         signedIn={signedIn}
         onOptimisticPost={(p) => {
           if (p && root.user) setOptimisticPost({ ...p, author: { name: root.user.name, image: root.user.image } });
