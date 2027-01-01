@@ -12,13 +12,22 @@ import { publicReleases, releaseFeed } from "./release-feed.mjs";
 import { cliReleases } from "./releases.mjs";
 import { releaseHook } from "./release-hook.mjs";
 
-const [beta] = JSON.parse(readFileSync(new URL("./review-releases.json", import.meta.url), "utf8"));
+const examples = JSON.parse(readFileSync(new URL("./review-releases.json", import.meta.url), "utf8"));
+const beta = examples.find(item => item.tag_name === "v0.5.0-beta.2");
 const fixture = async (url, options) => {
   assert.equal(url, releaseFeed);
   assert.equal(options.redirect, "manual");
   assert.equal(options.headers.authorization, undefined);
   return Response.json([beta]);
 };
+
+test("the local guide shows the Windows CLI release first", () => {
+  const [latest, previous] = cliReleases(examples);
+  assert.equal(latest.version, "0.5.0-beta.3");
+  assert.equal(previous.version, "0.5.0-beta.2");
+  assert.match(latest.body, /Windows x64.*chain\.exe and opentui\.dll/);
+  assert.doesNotMatch(latest.body, /Apple build/);
+});
 
 test("the CLI prerelease includes the reader summary and only its verified source link", async () => {
   const [entry] = cliReleases(await publicReleases(fixture));

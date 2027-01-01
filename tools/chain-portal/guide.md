@@ -14,7 +14,7 @@ bun run guide:local
 
 Open `http://localhost:3001/help`. The seed creates `~/.cache/openheard/guide.db` with the migrations and the checked-in bootstrap example, then calls the Help editor operations. It refuses to replace an existing file. To start again, stop the server and move the file and its SQLite sidecars to a private backup location first. Leave `apps/web/local.db` alone.
 
-Check `/changelog` and `/changelog.rss` for beta.2 above beta.1. The default seed uses a copy of the [public beta.2 notes](https://github.com/polyphonic/chain/releases/tag/v0.5.0-beta.2). Use `bun run guide:seed --github` to preview recent immutable CLI releases from GitHub instead. Only the local seed marks imported notes as published.
+Check `/changelog` and `/changelog.rss` for [beta.3](https://github.com/polyphonic/chain/releases/tag/v0.5.0-beta.3) above beta.2 and beta.1. The default seed reads `review-releases.json`. Use `bun run guide:seed --github` to preview recent immutable CLI releases from GitHub instead. Only the local seed marks imported notes as published.
 
 For a private review, pass a JSON file to `guide:seed` on the first run. It must contain an array of `Guide` objects as defined in `apps/web/src/scripts/chain-guide.ts`. Keep that file outside the checkout. Additional entries always become drafts. A draft needs a unique slug and a topic from `topics`. Check your local environment before starting the server. Keep it on localhost.
 

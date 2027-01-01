@@ -1,5 +1,15 @@
 [
   {
+    "tag_name": "v0.5.0-beta.3",
+    "name": "Chain CLI 0.5.0-beta.3",
+    "html_url": "https://github.com/polyphonic/chain/releases/tag/v0.5.0-beta.3",
+    "draft": false,
+    "prerelease": true,
+    "immutable": true,
+    "published_at": "2027-01-01T11:34:16Z",
+    "body": "## Chain for Windows terminals\n\nThe Windows x64 package includes the command line, terminal interface and MCP server. Extract the ZIP and keep chain.exe and opentui.dll together.\n\nApple build 17"
+  },
+  {
     "tag_name": "v0.5.0-beta.2",
     "name": "Chain CLI 0.5.0-beta.2",
     "html_url": "https://github.com/polyphonic/chain/releases/tag/v0.5.0-beta.2",

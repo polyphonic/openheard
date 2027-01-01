@@ -21,6 +21,8 @@ export type Guide = {
   body: string;
 };
 
+// The baseline covers the whole guide. Individual articles can be checked
+// against a newer release without changing the dates on unreviewed steps.
 export const reviewedCliVersion = "0.5.0-beta.2";
 const terminal = `Mac · Chain terminal ${reviewedCliVersion} · KeePass`;
 const release = `Mac · Chain ${reviewedCliVersion}`;
@@ -30,20 +32,22 @@ export const guides: Guide[] = [
   {
     topic: "getting-started", slug: "app-availability", title: "Which version of Chain can I use?",
     excerpt: "Check the Mac, iPhone, iPad and Windows requirements before you install anything.",
-    applies: devices, checked: "2026-12-29",
+    applies: devices, checked: "2027-01-01",
     body: `## Mac
 
-The Mac app is in private testing on macOS 26 or later. [Join the waitlist](https://chainpasswords.com/beta) for an invitation by email. If you work in Terminal, the separate [Mac CLI beta](/help/install-chain) runs on Apple silicon with macOS 15 or later.
+The Mac app is in private testing on Apple silicon with macOS 26 or later. The separate [Mac CLI beta](/help/install-chain) is available now for Apple silicon with macOS 15 or later.
 
 ## iPhone and iPad
 
-The iPhone app requires iOS 26 or later. On iPad you need iPadOS 26 or later. Request an invitation through the same waitlist. Invitations come through TestFlight. Keep your current password manager until you can open your vault and check your logins on the new device.
+You need iOS 26 or iPadOS 26 or later. [Request early access](https://chainpasswords.com/beta) for iPhone or iPad. Selected testers receive a TestFlight invitation by email.
 
-## Windows and browsers
+## Windows
 
-There’s no public Chain app for Windows or public browser extension yet. Avoid unofficial downloads. Check [app availability](https://chainpasswords.com/#apps) before moving a vault. You can keep using a compatible KeePass reader in the meantime.
+The [Windows x64 ZIP](https://github.com/polyphonic/chain/releases/tag/v0.5.0-beta.3) includes the CLI, terminal interface and MCP server. Extract the entire ZIP and keep **chain.exe** and **opentui.dll** together. The Windows desktop app is still in development.
 
-See [what to check before switching apps](/help/keepass-compatibility) and [how AutoFill differs from a browser extension](/help/autofill).`,
+## Browsers
+
+The [browser extensions](/help/autofill) for Chrome, Brave, Firefox and Microsoft Edge require the Mac app. Installing the CLI alone won’t connect a browser.`,
   },
   {
     topic: "getting-started", slug: "choose-vault", title: "Choose between KeePass and Apple Keychain",
@@ -88,7 +92,7 @@ The [terminal guide](https://chainpass.dev/docs/tui/keepass) covers file paths, 
   {
     topic: "getting-started", slug: "install-chain", title: "Install the Chain CLI on Mac",
     excerpt: "Check your Mac, choose Homebrew or npm and confirm the version that opens in Terminal.",
-    applies: release, checked: "2026-12-29",
+    applies: "Mac · Chain 0.5.0-beta.3", checked: "2027-01-01",
     body: `## Check your Mac
 
 Choose **Apple menu → About This Mac**. The signed CLI beta requires Apple silicon and macOS 15 or later. For the graphical Mac app or a phone invitation, see [app availability](/help/app-availability).
@@ -96,8 +100,8 @@ Choose **Apple menu → About This Mac**. The signed CLI beta requires Apple sil
 ## Install once
 
 1. Open the [Mac installation guide](https://chainpass.dev/docs/guide). Choose Homebrew or npm. Homebrew works without Node.js. For npm, use arm64 Node.js 22 or later.
-2. Follow that method’s instructions in Terminal. Run \`chain --version\` and compare it with the [release notes](https://chainpass.dev/docs/guide/releases).
-3. Run \`chain tui\` to open Vault Manager. You can now [create or open a vault](/help/set-up-vault).
+2. Follow that method’s instructions in Terminal. Run \`chain --version\` and compare it with the [changelog](/changelog).
+3. Try \`chain tui --demo\` with sample logins. Press **q** in the library to quit. Run \`chain tui\` when you’re ready to [create or open a vault](/help/set-up-vault).
 
 ## If the version looks wrong
 
@@ -300,14 +304,18 @@ If one copy has everything, verify it on both devices before resuming edits. If 
   {
     topic: "filling", slug: "autofill", title: "AutoFill and browser extensions",
     excerpt: "Check why Chain doesn’t appear in Safari, another browser or a sign-in field.",
-    applies: devices, checked: "2026-12-29",
+    applies: devices, checked: "2027-01-01",
     body: `## Mac, iPhone and iPad
 
 System AutoFill uses a password provider installed with an app. Installing the Mac CLI alone won’t add Chain to AutoFill. The native apps are in private testing. If you received an invitation, check the version in your invitation before following app-specific steps.
 
-## Windows and browser extensions
+## Browser extensions on Mac
 
-There’s no public Chain extension to install yet. Check [supported versions](/help/app-availability) before installing anything that asks to read a web page. A similarly named extension can belong to a different publisher.
+Install Chain from the [Chrome Web Store](https://chromewebstore.google.com/detail/coaodopkpngdkigodniobnjpjdgobppa) for Chrome or Brave, [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/chain/) for Firefox or [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/chain-%E2%80%93-password-manager/lpdfjecnpapmlldhbhfhjmjoknkonnib) for Edge. The extensions require the [Mac app](/help/app-availability).
+
+If your Mac beta has **Connect extension**, move Chain to Applications and reopen it. In **Settings → AutoFill**, choose your browser and follow the prompt to connect the helper. Restart your browser, allow suggestions in the extension’s options and choose a vault under **Suggest logins from**. Unlock that vault in Chain.
+
+Browser access can stay active after the library locks. Choose **Lock Browser AutoFill** to end it. [What the extension shares](https://chainpasswords.com/privacy#extension) explains which details reach a website.
 
 ## If the wrong account appears
 
