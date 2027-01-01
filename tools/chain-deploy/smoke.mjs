@@ -114,7 +114,8 @@ export async function smoke({ Miniflare, built, origin, repo, revision, producti
     assert.equal(received.headers.get("cache-control"), "private, no-store");
     assert.match(received.headers.get("x-robots-tag"), /noindex/);
     assert.equal((await deliver(origin, payload)).status, enabled ? 204 : 404);
-    const { results: notes } = await db.prepare("SELECT published_at, emailed_at FROM changelog_entry WHERE version='0.5.0-beta.2'").all();
+    const { results: notes } = await db.prepare("SELECT published_at, emailed_at FROM changelog_entry WHERE version = ?")
+      .bind(release.tag_name.slice(1)).all();
     assert.deepEqual(notes, enabled ? [{ published_at: null, emailed_at: null }] : []);
     for (const path of ["/changelog", "/changelog.rss", "/widget?tab=changelog"]) {
       const response = await request(origin, path);
