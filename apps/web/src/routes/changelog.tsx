@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@openheard/ui/components/button";
+import { AuthorName } from "@/components/bits";
 import { RailLabel, SectionHeading, Shell } from "@/components/shell";
 import { ChangelogSkeleton, ErrorState } from "@/components/states";
 import { deleteChangelog, listChangelog, saveChangelog } from "@/functions/changelog";
@@ -83,7 +84,7 @@ function ChangelogPage() {
           {entries.map((e) => (
             <article key={e.id} id={`release-${e.id}`} className="flex scroll-mt-24 flex-col gap-4 border-t py-7 md:flex-row md:gap-8">
               <div className="flex shrink-0 flex-wrap items-center gap-2.5 md:w-24 md:flex-col md:items-start md:pt-1">
-                {chainBuild && e.author ? <span className="text-xs font-medium text-muted-foreground">{e.author.name}</span> : null}
+                {chainBuild && e.author ? <span className="text-xs font-medium text-muted-foreground"><AuthorName author={e.author} /></span> : null}
                 <span className="text-[12px] text-faint tabular-nums">{shortDate(e.publishedAt ?? e.createdAt)}</span>
                 {e.version ? <span className="inline-flex h-5 items-center rounded-md border border-input bg-secondary px-1.5 text-[12px] text-foreground tabular-nums">{e.version}</span> : null}
                 {!e.publishedAt ? <span className="inline-flex h-5 items-center rounded-md border border-dashed border-input px-1.5 text-[11px] text-faint">Draft</span> : null}

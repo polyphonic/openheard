@@ -23,6 +23,17 @@ export async function publisherId(db: Db, workspaceId: string) {
   return rows[0]!.id;
 }
 
+// Resolve once per page. A missing or ambiguous publisher suppresses the
+// badge on reads, while publication still requires a verified identity.
+export async function officialByline(db: Db, workspaceId: string) {
+  const id = await publisherId(db, workspaceId).catch((error) => {
+    if (error instanceof OpError) return null;
+    throw error;
+  });
+  return <T extends { id: string }>(author: T | null) =>
+    author && { ...author, official: id !== null && author.id === id };
+}
+
 export async function postAuthorId(db: Db, workspaceId: string, actor: { id: string; role: string }) {
   if (actor.role !== "admin") return actor.id;
   return (await publisherId(db, workspaceId)) ?? actor.id;

@@ -6,7 +6,7 @@ import { useLoaderData } from "@tanstack/react-router";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 
-import { Avatar, StatusChip } from "@/components/bits";
+import { AuthorName, Avatar, StatusChip } from "@/components/bits";
 import { PublicPostNotice, postDetails } from "@/components/public-post-notice";
 import { VoteButton } from "@/components/vote-button";
 import { createPost, getPost, listPosts, searchPosts } from "@/functions/posts";
@@ -140,7 +140,7 @@ export function PostDetail({ id }: { id: number }) {
                   <StatusChip status={post.status} />
                   <span className="inline-flex items-center gap-1.5">
                     <Avatar name={post.author?.name ?? "?"} image={post.author?.image} size={16} />
-                    {post.author?.name ?? "someone"} · {ago(post.createdAt)}
+                    <AuthorName author={post.author} /> · {ago(post.createdAt)}
                   </span>
                 </div>
               </div>
@@ -169,7 +169,7 @@ export function PostDetail({ id }: { id: number }) {
                     <Avatar name={c.author?.name ?? "?"} image={c.author?.image} size={22} className="mt-0.5" />
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
                       <span className="text-xs">
-                        <span className="font-semibold text-foreground">{c.author?.name ?? "someone"}</span>
+                        <span className="font-semibold text-foreground"><AuthorName author={c.author} /></span>
                         <span className="text-faint"> · {ago(c.at)}</span>
                       </span>
                       <p className="text-[13px]/[1.55] whitespace-pre-wrap text-muted-foreground">{c.body}</p>

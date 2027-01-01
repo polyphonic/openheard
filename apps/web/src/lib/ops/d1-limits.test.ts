@@ -19,7 +19,7 @@ vi.mock("@/lib/notify", async (orig) => ({ ...(await orig<object>()), inBackgrou
 import { saveChangelog, saveHelpArticle, saveHelpCollection } from "./content";
 import { helpArticleBySlug, helpCenterIndex, searchHelpArticles } from "@/lib/help-db";
 import { articleBody, guides, topics } from "@/scripts/chain-guide";
-import { postAuthorId } from "./publisher";
+import { officialByline, postAuthorId } from "./publisher";
 import type { OpCtx } from "./context";
 import { mergePosts } from "./posts";
 import { Route } from "@/routes/api/v1/$";
@@ -114,9 +114,23 @@ describe("official publication", () => {
     await db.insert(schema.account).values({ id: "social", userId: publisher.id, providerId: "google", issuer: "google", accountId: "example" });
   });
 
+  it("badges only the verified publisher in its own workspace, even with identical display names", async () => {
+    const byline = await officialByline(db, "acme");
+    const author = { id: publisher.id, name: publisher.name };
+    expect(byline(author)?.official).toBe(true);
+    expect(byline({ ...author, id: ann.id, role: "admin" })?.official).toBe(false);
+    expect(byline(null)).toBeNull();
+    expect((await officialByline(db, "beta"))(author)?.official).toBe(false);
+    await db.update(schema.membership).set({ role: "member" }).where(eq(schema.membership.userId, publisher.id));
+    expect((await officialByline(db, "acme"))(author)?.official).toBe(false);
+  });
+
   it("shares the team byline without changing the actor, member or preview identity", async () => {
     const article = await saveHelpArticle(ctx(), { title: "Help guide", publish: false });
     await saveHelpArticle(ctx(), { id: article.id, title: "Help guide", publish: true });
+    const byline = await officialByline(db, "acme");
+    const guide = await helpArticleBySlug(db, "acme", article.slug, { byline });
+    expect(guide?.author).toEqual({ name: publisher.name, image: null, official: true });
     const entry = await saveChangelog(ctx(), { title: "Team release", publish: false });
     await saveChangelog(ctx(), { id: entry.id, title: "Team release", postIds: [100], publish: true });
     expect((await db.select().from(schema.helpArticle))[0]?.authorId).toBe(publisher.id);

@@ -25,6 +25,7 @@ import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 
 import { WorkspaceLogo } from "@/components/logo";
+import { Avatar } from "@/components/bits";
 import { SourceLink } from "@/components/help/portal-links";
 import { chainBuild } from "@/lib/chain-brand";
 import { authClient } from "@/lib/auth-client";
@@ -173,7 +174,7 @@ function AccountMenu({ children }: { children: ReactNode }) {
       {chainBuild ? <SourceLink className="min-h-9 px-2 text-xs" /> : null}
       <DropdownMenu>
         <DropdownMenuTrigger className="flex h-9 w-full items-center gap-2 rounded-md px-2 outline-none hover:bg-accent/60 focus-visible:ring-1 focus-visible:ring-ring">
-          <span className="size-[22px] rounded-full border border-input bg-accent" />
+          <Avatar name={root.user?.name ?? "?"} image={root.user?.image} size={22} />
           <span className="flex-1 truncate text-left text-[13px]">{root.user?.name}</span>
           <CaretDownIcon className="size-3 text-faint" />
         </DropdownMenuTrigger>
@@ -352,7 +353,9 @@ export function AdminRail({ onExpand, onNewPost }: { onExpand?: () => void; onNe
         </Link>
       </Tip>
       <DropdownMenu>
-        <DropdownMenuTrigger className="mt-1.5 inline-flex size-7 shrink-0 items-center justify-center rounded-full border border-input bg-accent outline-none focus-visible:ring-1 focus-visible:ring-ring" title={root.user?.name} />
+        <DropdownMenuTrigger className="mt-1.5 inline-flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-input bg-accent outline-none focus-visible:ring-1 focus-visible:ring-ring" title={root.user?.name} aria-label={root.user?.name ?? "Account"}>
+          <Avatar name={root.user?.name ?? "?"} image={root.user?.image} size={26} />
+        </DropdownMenuTrigger>
         <DropdownMenuContent align="start" side="right" className="min-w-40">
           <DropdownMenuItem
             onClick={() =>

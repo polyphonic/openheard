@@ -3,7 +3,7 @@ import { Link, createFileRoute, notFound } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
-import { Avatar } from "@/components/bits";
+import { AuthorName, Avatar } from "@/components/bits";
 import { HelpLabel, Markdown } from "@/components/help/bits";
 import { HelpSchema } from "@/components/help/structured-data";
 import { CollectionNav, HelpLayout, MobileNav, StillStuck, Toc } from "@/components/help/layout";
@@ -96,7 +96,7 @@ function ArticlePage() {
           {article.author ? (
             <span className="inline-flex items-center gap-2 text-[14px] text-foreground/90">
               <Avatar name={article.author.name} image={article.author.image} size={22} />
-              {article.author.name}
+              <AuthorName author={article.author} />
             </span>
           ) : null}
           <span className="text-[12px] text-faint tabular-nums">Updated {longDate(article.updatedAt)}</span>

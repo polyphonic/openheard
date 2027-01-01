@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@openheard/ui/components/button";
-import { Avatar, StatusLabel } from "@/components/bits";
+import { AuthorName, Avatar, StatusLabel } from "@/components/bits";
 import { PublicPostNotice } from "@/components/public-post-notice";
 import { NewPostDialog, type OptimisticPost } from "@/components/new-post-dialog";
 import { RailItem, RailLabel, SectionHeading, Shell } from "@/components/shell";
@@ -201,7 +201,7 @@ function BoardPage() {
                       </span>
                       <span className="inline-flex items-center gap-1.5 text-faint">
                         <Avatar name={p.author?.name ?? "?"} image={p.author?.image} size={16} />
-                        {p.author?.name ?? "someone"}
+                        <AuthorName author={p.author} />
                         <span>· {ago(p.createdAt)}</span>
                       </span>
                     </div>

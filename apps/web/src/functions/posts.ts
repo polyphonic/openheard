@@ -14,7 +14,7 @@ import { chainBuild } from "@/lib/chain-brand";
 import { notifyIntegrations } from "@/lib/integration-db";
 import { invalidate } from "@/lib/kv-cache";
 import { addComment as addCommentOp, mergePosts as mergePostsOp, setPinned, setPostEta, setPostStatus, setPostTags, setVote, similarPosts } from "@/lib/ops/posts";
-import { postAuthorId } from "@/lib/ops/publisher";
+import { officialByline, postAuthorId } from "@/lib/ops/publisher";
 import { adminOps } from "@/lib/ops/session";
 import { requireUser, sessionMiddleware, widgetSessionMiddleware } from "@/lib/session";
 
@@ -114,6 +114,7 @@ export const listPosts = createServerFn({ method: "GET" })
       },
     });
     const [{ total }] = await db.select({ total: sql<number>`count(*)` }).from(post).where(where);
+    const byline = await officialByline(db, context.workspace.id);
     return {
       posts: rows.map((r) => ({
         id: r.id,
@@ -125,7 +126,7 @@ export const listPosts = createServerFn({ method: "GET" })
         commentCount: r.commentCount,
         boardId: r.boardId,
         createdAt: r.createdAt,
-        author: r.author,
+        author: byline(r.author),
         tags: r.tags.map((t) => t.tag),
         voted: r.votes.length > 0,
       })),
@@ -173,8 +174,10 @@ export const getPost = createServerFn({ method: "GET" })
       ? await db.query.post.findFirst({ where: eq(post.id, p.mergedIntoId), columns: { id: true, title: true } })
       : null;
     const mergedFrom = await db.select({ id: post.id, title: post.title, voteCount: post.voteCount }).from(post).where(eq(post.mergedIntoId, p.id));
+    const byline = await officialByline(db, context.workspace.id);
     return {
       ...p,
+      author: byline(p.author),
       shareable: !!postStatus && ["open", "planned", "progress", "done", "closed"].includes(postStatus.kind)
         && ["bugs", "features", "questions"].includes(p.boardId),
       tags: p.tags.map((t) => t.tag),
@@ -189,7 +192,7 @@ export const getPost = createServerFn({ method: "GET" })
           id: `c${c.id}`,
           commentId: c.id,
           at: c.createdAt,
-          author: c.author,
+          author: byline(c.author),
           body: c.body,
           internal: c.internal,
           attachments: c.attachments.map((a) => toAttachmentView(a)),
@@ -203,7 +206,7 @@ export const getPost = createServerFn({ method: "GET" })
             }, {}),
           ),
         })),
-        ...p.activity.map((a) => ({ kind: "activity" as const, id: `a${a.id}`, at: a.createdAt, author: a.actor, type: a.type, from: a.fromStatus, to: a.toStatus, note: a.note })),
+        ...p.activity.map((a) => ({ kind: "activity" as const, id: `a${a.id}`, at: a.createdAt, author: byline(a.actor), type: a.type, from: a.fromStatus, to: a.toStatus, note: a.note })),
       ].sort((a, b) => +new Date(b.at) - +new Date(a.at)),
     };
   });

@@ -8,7 +8,7 @@ import { openSignIn } from "@/lib/pending-action";
 import { Button } from "@openheard/ui/components/button";
 import { CopyButton } from "@openheard/ui/components/interior/copy-button";
 import { AttachButton, AttachmentGallery, DraftError, DraftTray, DropOverlay, useImageDrafts } from "@/components/attachments";
-import { Avatar, StatusChip, TeamBadge } from "@/components/bits";
+import { AuthorName, Avatar, StatusChip, TeamBadge } from "@/components/bits";
 import { RailLabel, Shell } from "@/components/shell";
 import { ErrorState, PostSkeleton } from "@/components/states";
 import { VoteButton } from "@/components/vote-button";
@@ -252,7 +252,7 @@ function PostPage() {
             <span className="text-faint">{p.board.name}</span>
             <span className="inline-flex items-center gap-1.5 text-muted-foreground">
               <Avatar name={p.author?.name ?? "?"} image={p.author?.image} size={18} />
-              {p.author?.name ?? "someone"}
+              <AuthorName author={p.author} />
               <span className="text-faint">· {since(p.createdAt)}</span>
             </span>
           </div>
@@ -331,7 +331,7 @@ function PostPage() {
                 <Avatar name={item.author?.name ?? "?"} image={(item.author as { image?: string | null })?.image} size={28} className={cn(team && "ring-1 ring-link/50")} />
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <div className="flex flex-wrap items-center gap-2 text-[13px]">
-                    <span className="font-semibold">{item.author?.name ?? "someone"}</span>
+                    <span className="font-semibold"><AuthorName author={item.author} /></span>
                     {team ? <TeamBadge /> : null}
                     <span className="text-xs text-faint">{ago(item.at)}</span>
                   </div>

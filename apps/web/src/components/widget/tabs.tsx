@@ -4,6 +4,7 @@ import { useLoaderData } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { VoteButton } from "@/components/vote-button";
+import { AuthorName } from "@/components/bits";
 import { getRoadmap } from "@/functions/posts";
 import type { listChangelog } from "@/functions/changelog";
 import { chainBuild } from "@/lib/chain-brand";
@@ -116,7 +117,7 @@ function ChangelogRow({ entry: e, fresh, onPost }: { entry: ChangelogEntry; fres
         className={cn("flex flex-col gap-1.5 rounded-xl px-2.5 py-3.5 outline-none", long && "cursor-pointer hover:bg-card focus-visible:bg-card")}
       >
         <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
-          {chainBuild && e.author ? <span className="font-medium text-muted-foreground">{e.author.name}</span> : null}
+          {chainBuild && e.author ? <span className="font-medium text-muted-foreground"><AuthorName author={e.author} /></span> : null}
           <span className="text-faint">{shortDate(e.publishedAt ?? e.createdAt)}</span>
           {e.version ? <span className="text-muted-foreground">{e.version}</span> : null}
           {fresh ? (

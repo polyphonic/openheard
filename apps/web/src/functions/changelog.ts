@@ -4,6 +4,7 @@ import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import * as content from "@/lib/ops/content";
+import { officialByline } from "@/lib/ops/publisher";
 import { adminOps } from "@/lib/ops/session";
 import { sessionMiddleware, widgetSessionMiddleware } from "@/lib/session";
 
@@ -16,11 +17,12 @@ export const listChangelog = createServerFn({ method: "GET" })
       where: and(eq(changelogEntry.workspaceId, context.workspace.id), admin ? undefined : isNotNull(changelogEntry.publishedAt)),
       orderBy: [desc(sql`coalesce(${changelogEntry.publishedAt}, ${changelogEntry.createdAt})`)],
       with: {
-        author: { columns: { name: true } },
+        author: { columns: { id: true, name: true } },
         posts: { with: { post: { columns: { id: true, title: true, voteCount: true } } } },
       },
     });
-    return entries.map((e) => ({ ...e, posts: e.posts.map((p) => p.post) }));
+    const byline = await officialByline(db, context.workspace.id);
+    return entries.map((e) => ({ ...e, author: byline(e.author), posts: e.posts.map((p) => p.post) }));
   });
 
 export const saveChangelog = createServerFn({ method: "POST" })

@@ -10,7 +10,7 @@ import { MergeDialog } from "@/components/merge-dialog";
 import { Dialog, DialogContent } from "@openheard/ui/components/dialog";
 import { Panel } from "@/components/admin/panel";
 import { FilterColumn } from "@/components/admin/sidebar";
-import { Avatar, StatusChip, TeamBadge } from "@/components/bits";
+import { AuthorName, Avatar, StatusChip, TeamBadge } from "@/components/bits";
 import { DashboardErrorState, DashboardPanelSkeleton } from "@/components/states";
 import { listInbox, setBoard } from "@/functions/admin";
 import { AttachButton, AttachmentGallery, DraftError, DraftTray, DropOverlay, useImageDrafts } from "@/components/attachments";
@@ -444,7 +444,7 @@ function Detail({ post: p, onClose, nav }: { post: PostData; onClose: () => void
                   <Avatar name={item.author?.name ?? "?"} image={(item.author as { image?: string | null })?.image} size={24} className={cn(team && "ring-1 ring-link/50")} />
                   <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                     <div className="flex flex-wrap items-center gap-2 text-[13px]">
-                      <span className="font-semibold">{item.author?.name ?? "someone"}</span>
+                      <span className="font-semibold"><AuthorName author={item.author} /></span>
                       {team ? <TeamBadge /> : null}
                       {note ? (
                         <span className="inline-flex h-[18px] items-center gap-1 rounded-full bg-status-planned/15 px-1.5 text-[11px] font-semibold text-status-planned">
@@ -605,7 +605,7 @@ function Detail({ post: p, onClose, nav }: { post: PostData; onClose: () => void
               <span className="w-[60px] shrink-0 text-faint">Author</span>
               <span className="inline-flex items-center gap-2">
                 <Avatar name={p.author?.name ?? "?"} image={p.author?.image} size={20} />
-                {p.author?.name ?? "someone"}
+                <AuthorName author={p.author} />
               </span>
             </div>
           </div>

@@ -1,4 +1,6 @@
 import { cn } from "@openheard/ui/lib/utils";
+import { SealCheckIcon } from "@phosphor-icons/react";
+import { useState } from "react";
 
 import { findStatus, tint, useStatuses } from "@/lib/status";
 
@@ -48,13 +50,14 @@ export function Kbd({ children, className }: { children: React.ReactNode; classN
 }
 
 export function Avatar({ name, image, size = 26, className }: { name: string; image?: string | null; size?: number; className?: string }) {
+  const [failedImage, setFailedImage] = useState<string>();
   const initials = name
     .split(/\s+/)
     .slice(0, 2)
     .map((s) => s[0]?.toUpperCase() ?? "")
     .join("");
-  return image ? (
-    <img src={image} alt="" width={size} height={size} className={cn("rounded-full object-cover", className)} style={{ width: size, height: size }} />
+  return image && failedImage !== image ? (
+    <img src={image} alt="" referrerPolicy="no-referrer" onError={() => setFailedImage(image)} width={size} height={size} className={cn("rounded-full object-cover", className)} style={{ width: size, height: size }} />
   ) : (
     <span
       className={cn("inline-flex shrink-0 items-center justify-center rounded-full border bg-accent font-semibold text-foreground", className)}
@@ -62,6 +65,19 @@ export function Avatar({ name, image, size = 26, className }: { name: string; im
       aria-hidden
     >
       {initials}
+    </span>
+  );
+}
+
+export function AuthorName({ author }: { author?: { name: string; official?: boolean } | null }) {
+  return (
+    <span className="inline-flex items-center gap-1">
+      {author?.name ?? "someone"}
+      {author?.official ? (
+        <span role="img" aria-label="Verified publisher" title="Verified publisher" className="inline-flex shrink-0 text-link">
+          <SealCheckIcon aria-hidden weight="fill" size={15} />
+        </span>
+      ) : null}
     </span>
   );
 }

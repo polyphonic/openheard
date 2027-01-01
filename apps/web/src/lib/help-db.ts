@@ -7,6 +7,7 @@ import { helpArticle, helpArticleFeedback, helpCollection } from "@openheard/db/
 import { and, asc, desc, eq, notInArray, sql, type SQL } from "drizzle-orm";
 
 import { escapeLike, searchTerms, summary } from "./help";
+import type { officialByline } from "./ops/publisher";
 
 export type HelpSearchHit = { id: number; slug: string; title: string; excerpt: string; collection: { slug: string; title: string } | null };
 
@@ -117,7 +118,7 @@ export async function removeHelpArticle(db: Db, workspaceId: string, articleId: 
 }
 
 // One article by slug. Drafts only when the caller is on the team.
-export async function helpArticleBySlug(db: Db, workspaceId: string, slug: string, opts: { drafts?: boolean } = {}) {
+export async function helpArticleBySlug(db: Db, workspaceId: string, slug: string, opts: { drafts?: boolean; byline?: Awaited<ReturnType<typeof officialByline>> } = {}) {
   const [row] = await db
     .select({
       id: helpArticle.id,
@@ -131,6 +132,7 @@ export async function helpArticleBySlug(db: Db, workspaceId: string, slug: strin
       unhelpfulCount: helpArticle.unhelpfulCount,
       publishedAt: helpArticle.publishedAt,
       updatedAt: helpArticle.updatedAt,
+      authorId: user.id,
       authorName: user.name,
       authorImage: user.image,
     })
@@ -164,8 +166,9 @@ export async function helpArticleBySlug(db: Db, workspaceId: string, slug: strin
           .orderBy(desc(helpArticle.helpfulCount), asc(helpArticle.position))
           .limit(3 - sameCollection.length)
       : [];
-  const { authorName, authorImage, ...article } = row;
-  return { ...article, excerpt: row.excerpt || summary(row.body), author: authorName ? { name: authorName, image: authorImage } : null, collection, related: [...sameCollection, ...elsewhere] };
+  const { authorId, authorName, authorImage, ...article } = row;
+  const official = authorId ? opts.byline?.({ id: authorId })?.official : false;
+  return { ...article, excerpt: row.excerpt || summary(row.body), author: authorName ? { name: authorName, image: authorImage, official } : null, collection, related: [...sameCollection, ...elsewhere] };
 }
 
 export async function helpCollectionBySlug(db: Db, workspaceId: string, slug: string) {

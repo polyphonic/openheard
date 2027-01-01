@@ -9,6 +9,7 @@ import { HELP_ICONS, HELP_SLUG, networkOf } from "@/lib/help";
 import { helpArticleBySlug, helpCenterIndex, helpCollectionBySlug, helpNav, recordHelpVote, searchHelpArticles } from "@/lib/help-db";
 import { rateLimit } from "@/lib/rate-limit";
 import * as content from "@/lib/ops/content";
+import { officialByline } from "@/lib/ops/publisher";
 import { adminOps } from "@/lib/ops/session";
 import { requireAdmin, sessionMiddleware, type SessionUser } from "@/lib/session";
 
@@ -61,7 +62,11 @@ export const getHelpArticle = createServerFn({ method: "GET" })
   .validator((d: unknown) => z.object({ slug: z.string().max(80) }).parse(d))
   .handler(async ({ data, context }) => {
     const db = createDb();
-    const [article, nav] = await Promise.all([helpArticleBySlug(db, context.workspace.id, data.slug, { drafts: canEdit(context.user) }), helpNav(db, context.workspace.id)]);
+    const [article, nav] = await Promise.all([
+      officialByline(db, context.workspace.id).then((byline) =>
+        helpArticleBySlug(db, context.workspace.id, data.slug, { drafts: canEdit(context.user), byline })),
+      helpNav(db, context.workspace.id),
+    ]);
     // Null rather than a throw, so the route can answer with a real 404.
     if (!article) return null;
     return { article, nav };
