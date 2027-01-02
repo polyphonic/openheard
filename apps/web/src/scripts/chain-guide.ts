@@ -35,7 +35,7 @@ export const guides: Guide[] = [
     applies: devices, checked: "2027-01-02",
     body: `## Mac
 
-[Download Chain for Mac](https://chainpasswords.com/downloads) if you have an Apple silicon Mac running macOS 26 or later. Open the ZIP in Finder, drag Chain to Applications and open it from there.
+[Download Chain for Mac](https://chainpasswords.com/downloads) if you have an Apple silicon Mac running macOS 26 or later. Open the ZIP in Finder, drag Chain to Applications and open it from there. To install with Homebrew instead, run \`brew install --cask polyphonic/tap/chain\`.
 
 Keep a separate backup of your original vaults. Build 36 lets you edit through 30 January 2027 UTC. After that, you can still read, copy, export and use existing AutoFill entries. Report problems in Help → Support.
 
@@ -96,20 +96,20 @@ The [terminal guide](https://chainpass.dev/docs/tui/keepass) covers file paths, 
   {
     topic: "getting-started", slug: "install-chain", title: "Install the Chain CLI on Mac",
     excerpt: "Check your Mac, choose Homebrew or npm and confirm the version that opens in Terminal.",
-    applies: "Mac · Chain 0.5.0-beta.3", checked: "2027-01-01",
+    applies: "Mac · Chain 0.5.0-beta.3", checked: "2027-01-02",
     body: `## Check your Mac
 
 Choose **Apple menu → About This Mac**. The signed CLI beta requires Apple silicon and macOS 15 or later. For the graphical Mac app or a phone invitation, see [app availability](/help/app-availability).
 
 ## Install once
 
-1. Open the [Mac installation guide](https://chainpass.dev/docs/guide). Choose Homebrew or npm. Homebrew works without Node.js. For npm, use arm64 Node.js 22 or later.
-2. Follow that method’s instructions in Terminal. Run \`chain --version\` and compare it with the [changelog](/changelog).
+1. In Terminal, run \`brew install polyphonic/tap/chain\` with Homebrew or \`npm install -g chain\` with arm64 Node.js 22 or later. Choose one.
+2. Run \`chain --version\` and compare it with the [changelog](/changelog).
 3. Try \`chain tui --demo\` with sample logins. Press **q** in the library to quit. Run \`chain tui\` when you’re ready to [create or open a vault](/help/set-up-vault).
 
 ## If the version looks wrong
 
-Run \`type -a chain\` to check which copy your shell finds. The older npm packages numbered 0.4.2 and 1.0.0 belong to another project. Confirm the repository is **polyphonic/chain** before opening a vault.
+Run \`type -a chain\` to check which copy your shell finds. See the [Mac installation guide](https://chainpass.dev/docs/guide) for details.
 
 For commands, see the [CLI reference](https://chainpass.dev/docs/cli). For connecting an agent and reviewing its access, follow the [MCP guide](https://chainpass.dev/docs/mcp).`,
   },
@@ -311,7 +311,9 @@ If one copy has everything, verify it on both devices before resuming edits. If 
     applies: devices, checked: "2027-01-02",
     body: `## Mac, iPhone and iPad
 
-System AutoFill uses a password provider installed with the app. [Download Chain for Mac](https://chainpasswords.com/downloads) or request [iOS Early Access](https://chainpasswords.com/beta) for iPhone or iPad. Installing the Mac CLI alone won’t add Chain to AutoFill.
+System AutoFill uses a password provider installed with the app. [Download Chain for Mac](https://chainpasswords.com/downloads) or run \`brew install --cask polyphonic/tap/chain\`. Installing the Mac CLI alone won’t add Chain to AutoFill.
+
+For iPhone or iPad, request [iOS Early Access](https://chainpasswords.com/beta).
 
 ## Browser extensions on Mac
 
